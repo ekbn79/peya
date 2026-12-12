@@ -11,6 +11,7 @@ A mobile money gateway: pay and get paid by QR code, see every charge before you
 | `packages/core` | The business logic, shared by the API and the browser: integer-money ledger, tariff and fee quotes, EMVCo QR encode/decode with CRC, forex sheet and conversion, nearby places, crypto desk and a hash-linked test chain. |
 | `apps/api` | Express REST API over the core: sessions, wallet, QR payments, sends, quotes, rates, places, crypto, merchant dashboard. Dockerfile included. |
 | `apps/web` | React app. `/#/` is the mobile wallet, `/#/dashboard` is the merchant dashboard. Talks to the API, or runs the core in the browser in demo mode. |
+| `apps/web/android` | Capacitor Android project that packages the web app as an APK, with camera and location permissions. |
 
 ## Run it
 
@@ -34,7 +35,7 @@ Demo sign-in: phone `0991234567` (also `0881234567`, `0997654321`), PIN `1234`. 
 
 ## Features
 
-- **QR payments.** Scan a merchant, agent or person QR with the camera (where the browser supports `BarcodeDetector`) or paste the code. Static codes ask for an amount; dynamic codes fix it. Codes follow the EMVCo merchant-presented format with a CRC-16 check, so a tampered amount is rejected.
+- **QR payments.** Scan a merchant, agent or person QR with the camera (native `BarcodeDetector` where available, otherwise a built-in decoder) or paste the code. Static codes ask for an amount; dynamic codes fix it. Codes follow the EMVCo merchant-presented format with a CRC-16 check, so a tampered amount is rejected.
 - **Charges up front.** Every confirm screen shows the amount, each fee line, the total you pay and what the receiver gets. Fees depend on the route: wallet, linked Airtel Money or TNM Mpamba, card, cross-network send, or cash out. Merchants pay a capped merchant discount rate.
 - **Forex for the day.** Buy and sell rates with daily change and 7-day sparklines, plus a converter. The rate source is pluggable (`RateProvider`).
 - **Shops and places.** Nearby shopping centres, merchants and cash agents sorted by distance from your location (or Lilongwe if you don't share it), with map links, and tiles for local online shops.
@@ -71,6 +72,12 @@ All amounts are whole numbers of minor units (tambala for MWK; 6 decimals for US
 ## Deploy
 
 **Web app (GitHub Pages).** `.github/workflows/pages.yml` builds and publishes `apps/web` on every push to `main`. Turn it on once under **Settings > Pages > Source: GitHub Actions**. With no `VITE_API_URL` repository variable the site runs in demo mode; set that variable to your API's address to make it live.
+
+**Android app (APK).** `.github/workflows/android.yml` wraps the web app with [Capacitor](https://capacitorjs.com) and builds an APK on every change to `main`, published as a GitHub Release. The newest one is always at:
+
+`https://github.com/ekbn79/peya/releases/latest/download/MobiPeya.apk`
+
+To install: open that link on the Android phone, open the downloaded file, and allow installs from your browser when Android asks ("Install unknown apps"). The APK is debug-signed for sideloading; the Play Store needs a release signing key. It carries its own copy of the app, so it opens offline in demo mode unless the `VITE_API_URL` repository variable was set at build time. To build locally (Node 24, JDK 21, Android SDK): `npm run build:android -w @peya/web`, then `./gradlew assembleDebug` in `apps/web/android`.
 
 **API (any Docker host).** Build from the repository root:
 

@@ -14,6 +14,7 @@ import {
   type Txn,
   type WalletView,
 } from '@peya/core';
+import jsQR from 'jsqr';
 import { client, DEFAULT_LOCATION, newKey, type ReadQr } from './api';
 import { Icon, QrImage, Sparkline, useLoad, type IconName } from './ui';
 
@@ -288,12 +289,25 @@ function Scan({ go }: { go: Go }) {
           video.current.srcObject = s;
           void video.current.play();
         }
-        if (!Ctor) return;
-        const det = new Ctor({ formats: ['qr_code'] });
+        // Native detector where the browser has one; otherwise decode frames in JS (Android WebView, Firefox, Safari).
+        const det = Ctor ? new Ctor({ formats: ['qr_code'] }) : undefined;
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
         timer = window.setInterval(async () => {
-          if (!video.current) return;
-          const codes = await det.detect(video.current).catch(() => []);
-          const hit = codes[0]?.rawValue;
+          const v = video.current;
+          if (!v || v.readyState < 2) return;
+          let hit: string | undefined;
+          if (det) {
+            const codes = await det.detect(v).catch(() => []);
+            hit = codes[0]?.rawValue;
+          } else if (ctx && v.videoWidth) {
+            const scale = Math.min(1, 640 / v.videoWidth);
+            canvas.width = Math.round(v.videoWidth * scale);
+            canvas.height = Math.round(v.videoHeight * scale);
+            ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+            const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            hit = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' })?.data;
+          }
           if (hit) go({ name: 'pay', payload: hit });
         }, 300);
       })
@@ -306,7 +320,7 @@ function Scan({ go }: { go: Go }) {
   }, [camera, go]);
 
   const startCamera = () => {
-    const supported = 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
+    const supported = !!navigator.mediaDevices?.getUserMedia;
     setCamera(supported ? 'on' : 'unsupported');
   };
 
@@ -319,7 +333,7 @@ function Scan({ go }: { go: Go }) {
         ) : (
           <div className="stack" style={{ alignItems: 'center', padding: 20, textAlign: 'center' }}>
             <Icon name="scan" size={64} color="var(--accent)" width={1.5} />
-            {camera === 'unsupported' && <span className="muted small">This browser cannot read QR codes from the camera. Paste the code or use a sample below.</span>}
+            {camera === 'unsupported' && <span className="muted small">This browser has no camera access. Paste the code or use a sample below.</span>}
             {camera === 'denied' && <span className="muted small">Camera access was blocked. Allow it in your browser settings, or paste the code.</span>}
             {camera === 'off' && <button className="btn" style={{ width: 200 }} onClick={startCamera}>Open camera</button>}
           </div>
