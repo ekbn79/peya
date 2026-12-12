@@ -1,5 +1,6 @@
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { registerMobility } from './mobility';
 import {
   CRYPTO,
   PeyaError,
@@ -16,10 +17,14 @@ export interface AppOptions {
   corsOrigin?: string;
   /** PIN for merchant dashboard sign-in in the demo. */
   merchantPin?: string;
+  /** PIN for fleet dashboard sign-in in the demo. */
+  fleetPin?: string;
+  /** Shared secret GPS trackers send in the X-Device-Key header. */
+  deviceKey?: string;
   sessionTtlMs?: number;
 }
 
-type Principal = { kind: 'user' | 'merchant'; id: string; expires: number };
+export type Principal = { kind: 'user' | 'merchant' | 'fleet'; id: string; expires: number };
 
 const FUNDING: FundingSource[] = ['wallet', 'airtel', 'tnm', 'mpesa', 'mtn', 'card'];
 const KINDS: PaymentKind[] = ['merchant', 'p2p', 'cash_out', 'cash_in'];
@@ -41,7 +46,7 @@ export function createApp(opts: AppOptions) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
     }
-    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key, X-Device-Key');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     if (req.method === 'OPTIONS') return void res.sendStatus(204);
@@ -220,6 +225,10 @@ export function createApp(opts: AppOptions) {
   }));
   app.post('/api/merchant/settle', route((req) => svc.settle(principal(req, 'merchant'))));
 
+  // ---------- rides, delivery, shop orders and fleet tracking ----------
+
+  registerMobility(app, { svc, principal, route, idem, issue, throttle, failed, fleetPinHash: sha(opts.fleetPin ?? '1234'), deviceKeyHash: sha(opts.deviceKey ?? 'demo-device-key') });
+
   // ---------- errors ----------
 
   app.use((_req, res) => void res.status(404).json({ error: { code: 'not_found', message: 'No such route' } }));
@@ -235,42 +244,42 @@ export function createApp(opts: AppOptions) {
 
 // ---------- input validation ----------
 
-function body(req: Request): Record<string, unknown> {
+export function body(req: Request): Record<string, unknown> {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) throw new PeyaError('bad_request', 'Expected a JSON object');
   return req.body as Record<string, unknown>;
 }
 
-function str(v: unknown, name: string, max: number): string {
+export function str(v: unknown, name: string, max: number): string {
   if (typeof v !== 'string' || v.length === 0 || v.length > max) throw new PeyaError('bad_request', `${name} must be text up to ${max} characters`);
   return v;
 }
 
-function int(v: unknown, name: string): number {
+export function int(v: unknown, name: string): number {
   const n = typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : v;
   if (typeof n !== 'number' || !Number.isSafeInteger(n) || n <= 0) throw new PeyaError('bad_request', `${name} must be a positive whole number of minor units`);
   return n;
 }
 
-function num(v: unknown, name: string, min: number, max: number): number {
+export function num(v: unknown, name: string, min: number, max: number): number {
   const n = Number(v);
   if (v === undefined || !Number.isFinite(n) || n < min || n > max) throw new PeyaError('bad_request', `${name} is out of range`);
   return n;
 }
 
-function oneOf<T extends string>(v: unknown, options: readonly T[], name: string): T {
+export function oneOf<T extends string>(v: unknown, options: readonly T[], name: string): T {
   if (typeof v !== 'string' || !options.includes(v as T)) throw new PeyaError('bad_request', `${name} must be one of ${options.join(', ')}`);
   return v as T;
 }
 
-function optSource(v: unknown): FundingSource | undefined {
+export function optSource(v: unknown): FundingSource | undefined {
   return v === undefined ? undefined : oneOf(v, FUNDING, 'source');
 }
 
-function asset(v: unknown): CryptoAsset {
+export function asset(v: unknown): CryptoAsset {
   if (typeof v !== 'string' || !isCrypto(v)) throw new PeyaError('bad_request', 'asset must be USDC, USDT or ETH');
   return v;
 }
 
-function sha(text: string): string {
+export function sha(text: string): string {
   return createHash('sha256').update(text).digest('hex');
 }

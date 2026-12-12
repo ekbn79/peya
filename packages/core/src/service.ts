@@ -1,10 +1,14 @@
 import { CRYPTO, formatAsset, type Asset, type CryptoAsset } from './assets';
 import { SimulatedTestnet, hashHex, isTestnetAddress, testnetAddress, type ChainAdapter, type ChainTx } from './chain';
+import { PeyaError } from './errors';
+import { FleetService, type FleetOptions } from './fleet';
+import { OrderService, type OrderOptions } from './orders';
+import { RideService, type RideOptions } from './rides';
 import { decodeQr, encodeQr, type QrData } from './emvqr';
 import type { RateSheet } from './forex';
 import { bps, type CurrencyCode } from './money';
 import { nearby, type NearbyPlace, type OnlineShop, type Place } from './places';
-import { quote, type FeeLine, type FundingSource, type PaymentKind, type Quote, type Tariff } from './tariff';
+import { applyRule, fundingLabel, quote, type FeeLine, type FundingSource, type PaymentKind, type Quote, type Tariff } from './tariff';
 
 export type Network = 'airtel' | 'tnm';
 
@@ -40,7 +44,29 @@ export type TxnKind =
   | 'crypto_receive'
   | 'crypto_buy'
   | 'crypto_sell'
-  | 'settlement';
+  | 'settlement'
+  | 'ride_payment'
+  | 'ride_payout'
+  | 'ride_refund'
+  | 'fleet_billing'
+  | 'shop_order'
+  | 'shop_refund';
+
+/** How a customer pays for a service such as a ride: wallet, a linked account, or a stablecoin. */
+export type PayMethod = FundingSource | 'USDC' | 'USDT';
+export const PAY_METHODS: PayMethod[] = ['wallet', 'airtel', 'tnm', 'mpesa', 'mtn', 'card', 'USDC', 'USDT'];
+
+export interface ServiceQuote {
+  method: PayMethod;
+  /** Price in home currency minor units. */
+  amount: number;
+  lines: FeeLine[];
+  senderFee: number;
+  /** Home currency value that leaves the customer, fee included. */
+  totalDebit: number;
+  /** When paying in a stablecoin: what leaves the customer's crypto balance. */
+  crypto?: { asset: CryptoAsset; amount: number; price: number };
+}
 
 export interface Party {
   id: string;
@@ -102,16 +128,7 @@ export interface CryptoQuote {
   price: number;
 }
 
-export class PeyaError extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-    readonly status = 400,
-  ) {
-    super(message);
-    this.name = 'PeyaError';
-  }
-}
+export { PeyaError };
 
 export interface ServiceOptions {
   tariff: Tariff;
@@ -127,6 +144,12 @@ export interface ServiceOptions {
   now?: () => Date;
   /** Fee for crypto buy and sell, in basis points of the fiat value. */
   cryptoFeeBps?: number;
+  /** Taxi, kabaza and delivery: drivers and pickup places. */
+  rides?: RideOptions;
+  /** Vehicle tracking for car hire companies and organisations. */
+  fleet?: FleetOptions;
+  /** Shop catalogues for order-and-deliver. */
+  orders?: OrderOptions;
 }
 
 const FEES = 'sys:fees';
@@ -142,6 +165,9 @@ const CHAIN_OUT = 'sys:chain-external';
 export class PeyaService {
   readonly tariff: Tariff;
   readonly chain: ChainAdapter;
+  readonly rides: RideService;
+  readonly fleet: FleetService;
+  readonly orders: OrderService;
   private rates: RateSheet;
   private readonly now: () => Date;
   private readonly cryptoFeeBps: number;
@@ -172,6 +198,9 @@ export class PeyaService {
     for (const [owner, asset, amount] of opts.openingBalances) {
       this.balances.set(key(owner, asset), amount);
     }
+    this.rides = new RideService(this, opts.rides ?? { drivers: [], places: [] }, this.now);
+    this.orders = new OrderService(this, this.rides, opts.orders ?? { outlets: [], items: [] }, this.now);
+    this.fleet = new FleetService(this, opts.fleet ?? { orgs: [], drivers: [], vehicles: [], geofences: [] }, this.now);
   }
 
   get home(): CurrencyCode {
@@ -525,6 +554,91 @@ export class PeyaService {
     const params = new URLSearchParams({ asset });
     if (amount) params.set('amount', String(amount));
     return `peya-testnet:${testnetAddress(userId)}?${params.toString()}`;
+  }
+
+  // ---------- paying for services (rides, fleet plans) ----------
+
+  /** Price paying `amount` of home currency for a service with a given method, with every fee shown. */
+  serviceQuote(amount: number, method: PayMethod): ServiceQuote {
+    if (!Number.isSafeInteger(amount) || amount <= 0) throw new PeyaError('invalid_amount', 'Amount must be positive');
+    if (method === 'USDC' || method === 'USDT') {
+      const fee = bps(amount, this.cryptoFeeBps);
+      const price = this.cryptoPrice(method, 'buy');
+      const unit = 10 ** CRYPTO[method].decimals;
+      const cryptoAmount = Math.ceil((((amount + fee) / 100) / price) * unit);
+      return { method, amount, lines: [{ label: `${method} conversion fee`, amount: fee, payer: 'sender' }], senderFee: fee, totalDebit: amount + fee, crypto: { asset: method, amount: cryptoAmount, price } };
+    }
+    const fee = method === 'wallet' ? 0 : applyRule(this.tariff.funding[method], amount);
+    const lines: FeeLine[] = fee > 0 ? [{ label: `${fundingLabel(method)} charge`, amount: fee, payer: 'sender' }] : [];
+    return { method, amount, lines, senderFee: fee, totalDebit: amount + fee };
+  }
+
+  /**
+   * Collect a service payment from a customer into a holding account (for
+   * example ride escrow). Fees go to MobiPeya; crypto is converted at the desk.
+   */
+  collect(p: { kind: TxnKind; userId: string; account: string; to: Party; amount: number; method: PayMethod; reference?: string; idempotencyKey?: string }): Txn {
+    return this.once(p.userId, p.idempotencyKey, () => {
+      const u = this.getUser(p.userId);
+      const q = this.serviceQuote(p.amount, p.method);
+      const home = this.home;
+      const entries: Entry[] = [{ account: p.account, asset: home, delta: q.amount }];
+      if (q.senderFee > 0) entries.push({ account: FEES, asset: home, delta: q.senderFee });
+      if (q.crypto) {
+        const { asset, amount } = q.crypto;
+        if (this.balance(u.id, asset) < amount) throw new PeyaError('insufficient_funds', `Not enough ${asset} for this payment and its fee`, 402);
+        if (this.balance(CRYPTO_DESK, home) < q.totalDebit) throw new PeyaError('desk_liquidity', 'The crypto desk cannot convert right now', 503);
+        entries.push({ account: u.id, asset, delta: -amount }, { account: CRYPTO_DESK, asset, delta: amount }, { account: CRYPTO_DESK, asset: home, delta: -q.totalDebit });
+      } else if (p.method === 'wallet') {
+        if (this.balance(u.id, home) < q.totalDebit) throw new PeyaError('insufficient_funds', 'Not enough balance for this payment and its fee', 402);
+        entries.push({ account: u.id, asset: home, delta: -q.totalDebit });
+      } else {
+        this.assertLinked(u, p.method as FundingSource);
+        entries.push({ account: `sys:source:${p.method}`, asset: home, delta: -q.totalDebit });
+      }
+      return this.post({
+        kind: p.kind,
+        asset: home,
+        amount: q.amount,
+        lines: q.lines,
+        senderFee: q.senderFee,
+        from: { id: u.id, name: u.name },
+        to: p.to,
+        source: q.crypto || p.method === 'wallet' ? undefined : (p.method as FundingSource),
+        reference: p.reference,
+        counter: q.crypto ? { asset: q.crypto.asset, amount: q.crypto.amount, rate: q.crypto.price } : undefined,
+        entries,
+      });
+    });
+  }
+
+  /**
+   * Move home currency between ledger accounts, optionally keeping a
+   * commission for MobiPeya out of what the receiver gets. Used for ride
+   * payouts and refunds, and for organisations paying their fleet plan.
+   */
+  transfer(p: { kind: TxnKind; fromAccount: string; from: Party; toAccount: string; to: Party; amount: number; commission?: { bps: number; label: string }; reference?: string; idempotencyKey?: string }): Txn {
+    return this.once(p.fromAccount, p.idempotencyKey, () => {
+      if (!Number.isSafeInteger(p.amount) || p.amount <= 0) throw new PeyaError('invalid_amount', 'Amount must be positive');
+      if (!p.fromAccount.startsWith('sys:') && this.balance(p.fromAccount, this.home) < p.amount) {
+        throw new PeyaError('insufficient_funds', 'Not enough balance', 402);
+      }
+      const home = this.home;
+      const commission = p.commission ? bps(p.amount, p.commission.bps) : 0;
+      const entries: Entry[] = [
+        { account: p.fromAccount, asset: home, delta: -p.amount },
+        { account: p.toAccount, asset: home, delta: p.amount - commission },
+      ];
+      if (commission > 0) entries.push({ account: FEES, asset: home, delta: commission });
+      const lines: FeeLine[] = commission > 0 ? [{ label: p.commission!.label, amount: commission, payer: 'receiver' }] : [];
+      const txn = this.post({ kind: p.kind, asset: home, amount: p.amount, lines, from: p.from, to: p.to, reference: p.reference, entries });
+      txn.receiverFee = commission;
+      return txn;
+    });
+  }
+
+  findTxn(id: string): Txn | undefined {
+    return this.txns.find((t) => t.id === id);
   }
 
   // ---------- merchant reporting ----------

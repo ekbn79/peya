@@ -7,6 +7,8 @@ const app = createApp({
   service,
   corsOrigin: process.env.CORS_ORIGIN ?? '*',
   merchantPin: process.env.MERCHANT_PIN,
+  fleetPin: process.env.FLEET_PIN,
+  deviceKey: process.env.DEVICE_KEY,
 });
 
 // Refresh rates every hour. Swap SampleRateProvider for a real feed.
