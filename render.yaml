@@ -3,6 +3,7 @@ services:
   - type: web
     name: peya-api
     runtime: docker
+    plan: free
     dockerfilePath: apps/api/Dockerfile
     dockerContext: .
     healthCheckPath: /health
