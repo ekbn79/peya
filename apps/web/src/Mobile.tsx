@@ -17,6 +17,7 @@ import {
 import jsQR from 'jsqr';
 import { client, DEFAULT_LOCATION, newKey, type ReadQr } from './api';
 import { Icon, QrImage, Sparkline, useLoad, type IconName } from './ui';
+import { DriverMode, OrderDelivery, RideBooking } from './Mobility';
 
 type Screen =
   | { name: 'home' }
@@ -27,7 +28,11 @@ type Screen =
   | { name: 'receipt'; txn: Txn }
   | { name: 'receive' }
   | { name: 'crypto' }
-  | { name: 'shop' };
+  | { name: 'shop' }
+  | { name: 'ride' }
+  | { name: 'deliver' }
+  | { name: 'order'; shopId?: string }
+  | { name: 'driver' };
 
 type Go = (s: Screen) => void;
 
@@ -57,7 +62,11 @@ export function Mobile() {
       {screen.name === 'receipt' && <Receipt txn={screen.txn} me={wallet.user.id} go={go} />}
       {screen.name === 'receive' && <Receive wallet={wallet} />}
       {screen.name === 'crypto' && <Crypto wallet={wallet} onDone={done} />}
-      {screen.name === 'shop' && <Shop />}
+      {screen.name === 'shop' && <Shop go={go} />}
+      {screen.name === 'ride' && <RideBooking wallet={wallet} kind="ride" onBack={() => go({ name: 'home' })} onChange={refresh} />}
+      {screen.name === 'deliver' && <RideBooking wallet={wallet} kind="delivery" onBack={() => go({ name: 'home' })} onChange={refresh} />}
+      {screen.name === 'order' && <OrderDelivery wallet={wallet} shopId={screen.shopId} onBack={() => go({ name: 'home' })} onChange={refresh} />}
+      {screen.name === 'driver' && <DriverMode wallet={wallet} onBack={() => go({ name: 'home' })} onChange={refresh} />}
       <TabBar screen={screen.name} go={go} />
     </div>
   );
@@ -141,6 +150,12 @@ function Home({ wallet, go }: { wallet: WalletView; go: Go }) {
         <Action icon="qr" label="Receive" onClick={() => go({ name: 'receive' })} />
         <Action icon="crypto" label="Crypto" onClick={() => go({ name: 'crypto' })} />
       </div>
+      <div className="actions" aria-label="Rides and delivery">
+        <Action icon="car" label="Ride" onClick={() => go({ name: 'ride' })} />
+        <Action icon="box" label="Deliver" onClick={() => go({ name: 'deliver' })} />
+        <Action icon="bag" label="Order" onClick={() => go({ name: 'order' })} />
+        <Action icon="wheel" label="Drive" onClick={() => go({ name: 'driver' })} />
+      </div>
 
       {t && (
         <div className="notice">
@@ -200,6 +215,7 @@ function TxnRow({ txn, me }: { txn: Txn; me: string }) {
   const label: Record<Txn['kind'], string> = {
     merchant_payment: 'QR payment', p2p: out ? 'Sent' : 'Received', cash_out: 'Cash out', cash_in: 'Cash in',
     crypto_send: 'Crypto sent', crypto_receive: 'Crypto received', crypto_buy: 'Bought crypto', crypto_sell: 'Sold crypto', settlement: 'Settlement',
+    ride_payment: txn.reference.startsWith('DLV') ? 'Delivery' : 'Ride', ride_payout: 'Trip earnings', ride_refund: 'Refund', fleet_billing: 'Fleet plan', shop_order: 'Shop order', shop_refund: 'Order refund',
   };
   const credit = txn.kind === 'crypto_buy' ? true : txn.kind === 'crypto_sell' ? false : !out;
   return (
@@ -688,7 +704,7 @@ function Crypto({ wallet, onDone }: { wallet: WalletView; onDone: (t: Txn) => vo
   );
 }
 
-function Shop() {
+function Shop({ go }: { go: Go }) {
   const [loc, setLoc] = useState({ lat: DEFAULT_LOCATION.lat, lng: DEFAULT_LOCATION.lng, label: DEFAULT_LOCATION.label });
   const [locError, setLocError] = useState('');
   const places = useLoad(() => client.places(loc.lat, loc.lng), [loc]);
@@ -723,6 +739,7 @@ function Shop() {
           <span className="small">{p.distanceKm} km</span>
         </a>
       ))}
+      <button className="btn" onClick={() => go({ name: 'order' })}>Order from a shop, delivered to your door</button>
       <h2>Local online shops</h2>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
         {shops.data?.map((s) => (

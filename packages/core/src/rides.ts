@@ -572,6 +572,13 @@ export class RideService {
       idempotencyKey: `refund-${r.id}`,
     });
     r.refundTxnId = refund.id;
+    for (const fn of this.refundListeners) fn(r);
+  }
+
+  private refundListeners: Array<(r: Ride) => void> = [];
+  /** Called when a ride or delivery is cancelled and its fare refunded. */
+  onRefund(fn: (r: Ride) => void): void {
+    this.refundListeners.push(fn);
   }
 
   private driverEarning(r: Ride): number {

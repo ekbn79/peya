@@ -74,7 +74,13 @@ export class OrderService {
     private readonly rides: RideService,
     private readonly opts: OrderOptions,
     private readonly now: () => Date,
-  ) {}
+  ) {
+    // A cancelled delivery also refunds the goods.
+    rides.onRefund((r) => {
+      const o = this.orders.find((x) => x.rideId === r.id);
+      if (o && !o.refundTxnId) o.refundTxnId = this.refundGoods(o.shopId, o.shopName, o.userId, r.riderName, o.goodsTotal, o.id).id;
+    });
+  }
 
   catalog(): Array<{ shopId: string; shopName: string; outlets: ShopOutlet[]; items: CatalogItem[] }> {
     const ids = [...new Set(this.opts.outlets.map((o) => o.shopId))];
@@ -152,8 +158,8 @@ export class OrderService {
       throw e;
     }
     const order: Order = { id, userId, shopId: input.shopId, shopName: q.outlet.shopName, lines: q.lines, goodsTotal: q.goodsTotal, home: input.home, rideId: ride.id, goodsTxnId: goods.id, createdAt: this.now().toISOString() };
-    if (ride.status === 'no_driver') order.refundTxnId = this.refundGoods(input.shopId, q.outlet.shopName, userId, user.name, q.goodsTotal, id).id;
     this.orders.push(order);
+    if (ride.status === 'no_driver' && !order.refundTxnId) order.refundTxnId = this.refundGoods(input.shopId, q.outlet.shopName, userId, user.name, q.goodsTotal, id).id;
     if (idempotencyKey) this.idem.set(`${userId}:${idempotencyKey}`, id);
     return { order, ride };
   }

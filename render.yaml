@@ -12,3 +12,7 @@ services:
         value: https://ekbn79.github.io
       - key: MERCHANT_PIN
         sync: false
+      - key: FLEET_PIN
+        sync: false
+      - key: DEVICE_KEY
+        sync: false

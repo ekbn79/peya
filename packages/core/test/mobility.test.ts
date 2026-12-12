@@ -210,4 +210,13 @@ describe('order and deliver', () => {
     expect(svc.orders.place('usr_thandiwe', input, 'order-key-01').order.id).toBe(order.id);
     expect(() => svc.orders.quote({ ...input, items: [{ itemId: 'itm_tv32', qty: 1 }], shopId: 'shop_techhub' })).toThrow(/car or van/);
   });
+
+  it('refunds the goods too when the delivery is cancelled', async () => {
+    const svc = await createDemoService(clock().now);
+    const before = svc.balance('usr_thandiwe', 'MWK');
+    const { ride } = svc.orders.place('usr_thandiwe', { shopId: 'shop_farmfresh', items: [{ itemId: 'itm_tomatoes', qty: 1 }], home: { name: 'Home', lat: -13.975, lng: 33.78 }, rideClass: 'kabaza', method: 'wallet' });
+    svc.rides.cancel('usr_thandiwe', ride.id);
+    expect(svc.balance('usr_thandiwe', 'MWK')).toBe(before);
+    expect(svc.balance('shop_farmfresh', 'MWK')).toBe(0);
+  });
 });

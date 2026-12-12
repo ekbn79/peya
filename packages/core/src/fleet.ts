@@ -463,7 +463,7 @@ export function simulatedPing(v: FleetVehicle, t: number): Ping {
   // Speed factor per minute of this cycle, scaled so the loop takes exactly driveMin.
   const factors = Array.from({ length: driveMin }, (_, m) => {
     const n = noise(`${v.id}:${cycle}:${m}`);
-    const burst = sim.speeder && n > 0.82 ? 1.45 : 1;
+    const burst = sim.speeder && n > 0.86 ? 1.22 : 1;
     const jam = n < 0.08 ? 0.15 : 1;
     return (0.7 + n * 0.55) * burst * jam;
   });
