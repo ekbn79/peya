@@ -1,0 +1,11 @@
+{
+  "name": "MobiPeya",
+  "short_name": "MobiPeya",
+  "description": "Mobile money by QR with upfront fees, forex, crypto (test network) and nearby shops.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B1016",
+  "theme_color": "#0B1016",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
