@@ -1,0 +1,13 @@
+# Optional one-click backend on Render (https://render.com). Any Docker host works the same way.
+services:
+  - type: web
+    name: peya-api
+    runtime: docker
+    dockerfilePath: apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: CORS_ORIGIN
+        value: https://ekbn79.github.io
+      - key: MERCHANT_PIN
+        sync: false
