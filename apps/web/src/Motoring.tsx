@@ -665,7 +665,7 @@ function short(date: string): string {
 }
 
 /** Shrink a photo to at most 1024 px and JPEG, so a claim stays small on mobile data. */
-async function compress(file: File): Promise<string> {
+export async function compress(file: File): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('Choose a photo');
   const url = URL.createObjectURL(file);
   try {
