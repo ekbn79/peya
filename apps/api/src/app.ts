@@ -7,8 +7,11 @@ import {
   type CryptoAsset,
   type FundingSource,
   type PaymentKind,
+  type MotoringService,
   type PeyaService,
 } from '@peya/core';
+import { createDemoMotoring } from '@peya/core';
+import { registerMotoringRoutes } from './motoring';
 
 export interface AppOptions {
   service: PeyaService;
@@ -17,6 +20,8 @@ export interface AppOptions {
   /** PIN for merchant dashboard sign-in in the demo. */
   merchantPin?: string;
   sessionTtlMs?: number;
+  /** Insurance and road traffic services. Defaults to sample data on the same service. */
+  motoring?: MotoringService;
 }
 
 type Principal = { kind: 'user' | 'merchant'; id: string; expires: number };
@@ -33,7 +38,10 @@ export function createApp(opts: AppOptions) {
   const attempts = new Map<string, { count: number; until: number }>();
 
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '16kb' }));
+  // Small bodies everywhere, except insurance claims, which carry up to three compressed photos.
+  const smallJson = express.json({ limit: '16kb' });
+  const claimJson = express.json({ limit: '1.5mb' });
+  app.use((req, res, next) => (req.path === '/api/motoring/claims' ? claimJson : smallJson)(req, res, next));
   app.use((req, res, next) => {
     const origin = req.headers.origin;
     if (allowed.includes('*')) res.setHeader('Access-Control-Allow-Origin', '*');
@@ -220,11 +228,16 @@ export function createApp(opts: AppOptions) {
   }));
   app.post('/api/merchant/settle', route((req) => svc.settle(principal(req, 'merchant'))));
 
+  // ---------- insurance and road traffic ----------
+
+  registerMotoringRoutes(app, { motoring: opts.motoring ?? createDemoMotoring(svc), principal: (req) => principal(req, 'user'), route, idem });
+
   // ---------- errors ----------
 
   app.use((_req, res) => void res.status(404).json({ error: { code: 'not_found', message: 'No such route' } }));
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof PeyaError) return void res.status(err.status).json({ error: { code: err.code, message: err.message } });
+    if ((err as { type?: string }).type === 'entity.too.large') return void res.status(413).json({ error: { code: 'too_large', message: 'Request body is too large' } });
     if (err instanceof SyntaxError) return void res.status(400).json({ error: { code: 'bad_json', message: 'Body is not valid JSON' } });
     console.error(JSON.stringify({ level: 'error', msg: 'unhandled', error: err instanceof Error ? err.stack : String(err) }));
     res.status(500).json({ error: { code: 'internal', message: 'Something went wrong' } });
@@ -235,17 +248,17 @@ export function createApp(opts: AppOptions) {
 
 // ---------- input validation ----------
 
-function body(req: Request): Record<string, unknown> {
+export function body(req: Request): Record<string, unknown> {
   if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) throw new PeyaError('bad_request', 'Expected a JSON object');
   return req.body as Record<string, unknown>;
 }
 
-function str(v: unknown, name: string, max: number): string {
+export function str(v: unknown, name: string, max: number): string {
   if (typeof v !== 'string' || v.length === 0 || v.length > max) throw new PeyaError('bad_request', `${name} must be text up to ${max} characters`);
   return v;
 }
 
-function int(v: unknown, name: string): number {
+export function int(v: unknown, name: string): number {
   const n = typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : v;
   if (typeof n !== 'number' || !Number.isSafeInteger(n) || n <= 0) throw new PeyaError('bad_request', `${name} must be a positive whole number of minor units`);
   return n;
@@ -257,12 +270,12 @@ function num(v: unknown, name: string, min: number, max: number): number {
   return n;
 }
 
-function oneOf<T extends string>(v: unknown, options: readonly T[], name: string): T {
+export function oneOf<T extends string>(v: unknown, options: readonly T[], name: string): T {
   if (typeof v !== 'string' || !options.includes(v as T)) throw new PeyaError('bad_request', `${name} must be one of ${options.join(', ')}`);
   return v as T;
 }
 
-function optSource(v: unknown): FundingSource | undefined {
+export function optSource(v: unknown): FundingSource | undefined {
   return v === undefined ? undefined : oneOf(v, FUNDING, 'source');
 }
 

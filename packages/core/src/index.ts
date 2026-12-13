@@ -7,3 +7,5 @@ export * from './places';
 export * from './chain';
 export * from './service';
 export * from './seed';
+export * from './motoring';
+export * from './motoringSeed';

@@ -66,7 +66,8 @@ class HttpClient implements PeyaClient {
   private merchantToken = sessionStorage.getItem('peya.merchant') ?? '';
   constructor(private readonly base: string) {}
 
-  private async call<T>(path: string, init: { method?: string; body?: unknown; auth?: 'user' | 'merchant'; key?: string } = {}): Promise<T> {
+  /** Also used by the motoring screens (motoringApi.ts). */
+  async call<T>(path: string, init: { method?: string; body?: unknown; auth?: 'user' | 'merchant'; key?: string } = {}): Promise<T> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     const token = init.auth === 'user' ? this.userToken : init.auth === 'merchant' ? this.merchantToken : '';
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -154,6 +155,13 @@ class LocalClient implements PeyaClient {
   private me() {
     if (!this.userId) throw new ApiError('unauthorized', 'Sign in again');
     return this.userId;
+  }
+  /** Run with the in-browser service and the signed-in user. Used by the motoring screens (motoringApi.ts). */
+  withUser<T>(fn: (s: PeyaService, userId: string) => T): Promise<T> {
+    return this.run((s) => fn(s, this.me()));
+  }
+  withService<T>(fn: (s: PeyaService) => T): Promise<T> {
+    return this.run(fn);
   }
 
   async signIn(phone: string, pin: string) {
