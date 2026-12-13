@@ -8,8 +8,11 @@ import {
   type CryptoAsset,
   type FundingSource,
   type PaymentKind,
+  type MotoringService,
   type PeyaService,
 } from '@peya/core';
+import { createDemoMotoring } from '@peya/core';
+import { registerMotoringRoutes } from './motoring';
 
 export interface AppOptions {
   service: PeyaService;
@@ -22,6 +25,8 @@ export interface AppOptions {
   /** Shared secret GPS trackers send in the X-Device-Key header. */
   deviceKey?: string;
   sessionTtlMs?: number;
+  /** Insurance and road traffic services. Defaults to sample data on the same service. */
+  motoring?: MotoringService;
 }
 
 export type Principal = { kind: 'user' | 'merchant' | 'fleet'; id: string; expires: number };
@@ -38,7 +43,10 @@ export function createApp(opts: AppOptions) {
   const attempts = new Map<string, { count: number; until: number }>();
 
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '16kb' }));
+  // Small bodies everywhere, except insurance claims, which carry up to three compressed photos.
+  const smallJson = express.json({ limit: '16kb' });
+  const claimJson = express.json({ limit: '1.5mb' });
+  app.use((req, res, next) => (req.path === '/api/motoring/claims' ? claimJson : smallJson)(req, res, next));
   app.use((req, res, next) => {
     const origin = req.headers.origin;
     if (allowed.includes('*')) res.setHeader('Access-Control-Allow-Origin', '*');
@@ -228,12 +236,16 @@ export function createApp(opts: AppOptions) {
   // ---------- rides, delivery, shop orders and fleet tracking ----------
 
   registerMobility(app, { svc, principal, route, idem, issue, throttle, failed, fleetPinHash: sha(opts.fleetPin ?? '1234'), deviceKeyHash: sha(opts.deviceKey ?? 'demo-device-key') });
+  // ---------- insurance and road traffic ----------
+
+  registerMotoringRoutes(app, { motoring: opts.motoring ?? createDemoMotoring(svc), principal: (req) => principal(req, 'user'), route, idem });
 
   // ---------- errors ----------
 
   app.use((_req, res) => void res.status(404).json({ error: { code: 'not_found', message: 'No such route' } }));
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof PeyaError) return void res.status(err.status).json({ error: { code: err.code, message: err.message } });
+    if ((err as { type?: string }).type === 'entity.too.large') return void res.status(413).json({ error: { code: 'too_large', message: 'Request body is too large' } });
     if (err instanceof SyntaxError) return void res.status(400).json({ error: { code: 'bad_json', message: 'Body is not valid JSON' } });
     console.error(JSON.stringify({ level: 'error', msg: 'unhandled', error: err instanceof Error ? err.stack : String(err) }));
     res.status(500).json({ error: { code: 'internal', message: 'Something went wrong' } });

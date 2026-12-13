@@ -58,7 +58,7 @@ function payMethods(wallet: WalletView): PayMethod[] {
 
 function methodLabel(m: PayMethod): string {
   if (m === 'wallet') return 'MobiPeya wallet';
-  if (m === 'USDC' || m === 'USDT') return `${m} (test network)`;
+  if (m === 'USDC' || m === 'USDT' || m === 'ETH') return `${m} (test network)`;
   return `${fundingLabel(m)} (linked)`;
 }
 

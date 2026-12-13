@@ -1,4 +1,4 @@
-import { createDemoService, SampleRateProvider } from '@peya/core';
+import { createDemoService, MotoringService, sampleMotoring, SampleRateProvider } from '@peya/core';
 import { createApp } from './app';
 
 const port = Number(process.env.PORT ?? 8080);
@@ -9,6 +9,8 @@ const app = createApp({
   merchantPin: process.env.MERCHANT_PIN,
   fleetPin: process.env.FLEET_PIN,
   deviceKey: process.env.DEVICE_KEY,
+  // Signs the QR codes on insurance certificates and road traffic receipts.
+  motoring: new MotoringService(service, { ...sampleMotoring(), verifySecret: process.env.VERIFY_SECRET }),
 });
 
 // Refresh rates every hour. Swap SampleRateProvider for a real feed.

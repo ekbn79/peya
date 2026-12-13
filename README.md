@@ -40,6 +40,7 @@ Demo sign-in: phone `0991234567` (also `0881234567`, `0997654321`), PIN `1234`. 
 - **Forex for the day.** Buy and sell rates with daily change and 7-day sparklines, plus a converter. The rate source is pluggable (`RateProvider`).
 - **Shops and places.** Nearby shopping centres, merchants and cash agents sorted by distance from your location (or Lilongwe if you don't share it), with map links, and tiles for local online shops.
 - **Crypto (test network).** USDC, USDT and ETH balances; buy with or sell for MWK at a quoted price with a visible conversion fee; send to any test address with a visible network fee; receive by QR; and an explorer showing hash-linked blocks. `GET /api/chain/verify` re-checks the whole chain.
+- **Car and road (concept).** Under *Car and road* on the home screen: reminders for road tax, certificate of fitness (COF), insurance, driver's licence and unpaid fines; side-by-side motor quotes (third party or comprehensive, 1 to 12 months, renewals start when current cover ends) plus ride cover and parcel cover; premiums paid from the wallet, a linked account or test-network USDC, USDT or ETH, with every charge shown first; claims with up to three photos (shrunk on the phone) and a simulated assessor decision that pays into the wallet; road tax, COF inspection booking, driver's licence renewal and fines paid by ticket reference. Every certificate and receipt carries a signed QR that opens `#/verify/<code>`, where a traffic officer or garage sees whether it is genuine and in force. `GET /api/motoring/compliance/:plate` says whether a vehicle is insured, licensed and fit, for the fleet view and car hire. Insurers (Chitetezo General, Nyanja Assurance, Mulanje Mutual, all marked "sample") and the Road Traffic Authority are simulated, and every price is illustrative.
 - **Merchant dashboard.** Today's sales, fees, net and balance to settle, sales by hour, a printable static QR, a dynamic QR per sale, recent transactions, one-click settlement and today's rates.
 - **Rides and kabaza.** Book a Kabaza bicycle, Kabaza motorbike, Go car, Comfort car or Van in Lilongwe or Blantyre. Pick A and B from local places, your location or a tap on the map; see nearby drivers moving on the map, every fare line (base, distance, time, booking fee) and the payment charge before booking. The fare is fixed and held in escrow: the driver is paid at drop-off less a 15% commission, and a cancel before the trip starts refunds in full. Pay from the wallet, a linked Airtel Money, TNM Mpamba or card, or USDC/USDT on the test network. Live driver tracking with ETA, a 4-digit trip code to check you're in the right car.
 - **Parcel delivery.** Send a small, medium or large parcel by kabaza, car or van with the receiver's name and phone. The sender gets a delivery code and a public tracking link (`#/track/<id>`, no phone numbers or codes shown); the courier must enter the receiver's code to finish, which is the proof of delivery. (In demo mode everything runs in one browser, so a tracking link only works there; with the live API it works on any phone.)
@@ -70,6 +71,18 @@ All amounts are whole numbers of minor units (tambala for MWK; 6 decimals for US
 | `POST /api/crypto/send` | user | `{to, asset, amount, memo?}` |
 | `GET /api/me/crypto/request?asset=&amount=` | user | Crypto receive URI for a QR |
 | `GET /api/chain/blocks`, `/api/chain/tx/:hash`, `/api/chain/verify` | | Test chain explorer |
+| `GET /api/verify/:code` | | Check a certificate or receipt QR code |
+| `GET /api/motoring` | user | Vehicles with compliance, licence, policies, claims, fines, receipts, reminders, fee table |
+| `POST /api/motoring/fees` | user | Charges for a bill `{amount, method}`; method is a funding source or USDC, USDT, ETH |
+| `POST /api/motoring/insurance/quotes` | user | `{cover: third_party, comprehensive, ride or parcel, vehicleId?, termMonths?, declaredValue?, parcel?}` |
+| `POST /api/motoring/insurance/buy` | user | `{quoteId, method?}` |
+| `POST /api/motoring/claims` | user | `{policyId, incidentDate, description, amountClaimed, photos?}` (photos as image data URLs, body up to 1.5 MB) |
+| `POST /api/motoring/claims/:id/simulate-review` | user | Demo: the insurer decides and pays |
+| `POST /api/motoring/road-tax` | user | `{vehicleId, termMonths: 3, 6 or 12, method?}` |
+| `POST /api/motoring/cof`, `/api/motoring/cof/:id/simulate-pass` | user | Book an inspection `{vehicleId, station, date, method?}`; demo pass |
+| `POST /api/motoring/driver-licence` | user | Renew within 90 days of expiry `{method?}` |
+| `GET /api/motoring/fines/:reference`, `POST /api/motoring/fines/pay` | user | Find a fine; pay it `{reference, method?}` |
+| `GET /api/motoring/compliance/:plate` | user | Insured, road tax, COF and unpaid fines for a plate |
 | `POST /api/merchant/session` | | Merchant sign in `{merchantId, pin}` |
 | `GET /api/merchant/summary` | merchant | Dashboard figures |
 | `POST /api/merchant/qr` | merchant | Dynamic QR `{amount?, reference?}` |
@@ -113,7 +126,7 @@ docker build -f apps/api/Dockerfile -t peya-api .
 docker run -p 8080:8080 -e CORS_ORIGIN=https://ekbn79.github.io -e MERCHANT_PIN=change-me peya-api
 ```
 
-`render.yaml` describes the same service for Render; Fly.io, Railway, Azure Container Apps or a VM work the same way. Environment: `PORT` (default 8080), `CORS_ORIGIN` (comma-separated, default `*`), `MERCHANT_PIN`, `FLEET_PIN`, `DEVICE_KEY` (shared secret for GPS trackers).
+`render.yaml` describes the same service for Render; Fly.io, Railway, Azure Container Apps or a VM work the same way. Environment: `PORT` (default 8080), `CORS_ORIGIN` (comma-separated, default `*`), `MERCHANT_PIN`, `FLEET_PIN`, `DEVICE_KEY` (shared secret for GPS trackers), `VERIFY_SECRET` (signs certificate and receipt QR codes).
 
 **Google Maps (optional).** Maps use OpenStreetMap unless the `VITE_GOOGLE_MAPS_KEY` repository variable is set, in which case the web app and APK are built with Google Maps. Create the key in Google Cloud Console (a billing account is required; Google gives a monthly free allowance), enable the Maps JavaScript API, and restrict the key to your site (for example `https://ekbn79.github.io/*`).
 
@@ -128,4 +141,5 @@ This prototype keeps state in memory and resets on restart. Before real money:
 - **Identity.** Real KYC tiers, PINs hashed with argon2id, device binding, OTP on new devices, merchant users with roles.
 - **Integrations.** Replace the simulated funding sources with operator APIs (Airtel Money, TNM Mpamba, M-Pesa, MTN MoMo), a card processor and the national switch; replace `SampleRateProvider` with central bank and dealer feeds; replace `SimulatedTestnet` with a public testnet adapter, then a regulated custodian for mainnet.
 - **Rides, delivery and fleet.** Driver onboarding with licence, vehicle and police checks; road traffic and insurance requirements for taxis and motorcycle taxis in each city; a routing engine (such as OSRM or Google Directions) instead of the straight-line street approximation; real driver GPS from the phone; SMS of the delivery code to the receiver; per-city fare tables in the back office; data protection rules for storing location history.
+- **Insurance and road traffic.** Selling or arranging insurance in Malawi needs registration as an insurance agent or broker with the Registrar of Insurance (the Reserve Bank of Malawi) under the Insurance Act, and a written agency agreement with each insurer; premiums collected for an insurer are usually held in trust. Road tax, COF, licence and fine payments need an integration agreement with the Directorate of Road Traffic and Safety Services and its MalTIS system, so that a payment updates the official record and a MobiPeya receipt is accepted at roadblocks. Set `VERIFY_SECRET` and keep claim photos in object storage, not in memory.
 - **Controls.** AML monitoring, sanctions screening, limits per KYC tier, reconciliation against the trust account, audit logging.

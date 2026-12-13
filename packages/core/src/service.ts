@@ -50,10 +50,13 @@ export type TxnKind =
   | 'ride_refund'
   | 'fleet_billing'
   | 'shop_order'
-  | 'shop_refund';
+  | 'shop_refund'
+  | 'bill_payment'
+  | 'claim_payout';
 
-/** How a customer pays for a service such as a ride: wallet, a linked account, or a stablecoin. */
-export type PayMethod = FundingSource | 'USDC' | 'USDT';
+/** How a customer pays for a bill, ride or order: a fiat source, or test-network crypto converted at the desk. */
+export type PayMethod = FundingSource | CryptoAsset;
+/** Methods offered for rides, deliveries and shop orders (stablecoins only, no ETH). */
 export const PAY_METHODS: PayMethod[] = ['wallet', 'airtel', 'tnm', 'mpesa', 'mtn', 'card', 'USDC', 'USDT'];
 
 export interface ServiceQuote {
@@ -64,7 +67,18 @@ export interface ServiceQuote {
   senderFee: number;
   /** Home currency value that leaves the customer, fee included. */
   totalDebit: number;
-  /** When paying in a stablecoin: what leaves the customer's crypto balance. */
+  /** When paying in crypto: what leaves the customer's crypto balance. */
+  crypto?: { asset: CryptoAsset; amount: number; price: number };
+}
+
+export interface BillQuote {
+  amount: number;
+  method: PayMethod;
+  lines: FeeLine[];
+  senderFee: number;
+  /** Home-currency minor units the customer pays in total (for crypto, the value before rounding to crypto units). */
+  totalDebit: number;
+  /** For crypto: the crypto atomic units that leave the wallet. */
   crypto?: { asset: CryptoAsset; amount: number; price: number };
 }
 
@@ -408,7 +422,7 @@ export class PeyaService {
   }
 
   private movePayment(kind: TxnKind, payer: User, to: Party, amount: number, source: FundingSource, reference?: string, crossNetwork = false): Txn {
-    const pk: PaymentKind = kind === 'merchant_payment' ? 'merchant' : kind === 'cash_out' ? 'cash_out' : 'p2p';
+    const pk: PaymentKind = kind === 'merchant_payment' || kind === 'bill_payment' ? 'merchant' : kind === 'cash_out' ? 'cash_out' : 'p2p';
     const q = this.quote({ kind: pk, amount, source, crossNetwork });
     const entries: Entry[] = [];
     const home = this.home;
@@ -561,7 +575,7 @@ export class PeyaService {
   /** Price paying `amount` of home currency for a service with a given method, with every fee shown. */
   serviceQuote(amount: number, method: PayMethod): ServiceQuote {
     if (!Number.isSafeInteger(amount) || amount <= 0) throw new PeyaError('invalid_amount', 'Amount must be positive');
-    if (method === 'USDC' || method === 'USDT') {
+    if (isCryptoAsset(method)) {
       const fee = bps(amount, this.cryptoFeeBps);
       const price = this.cryptoPrice(method, 'buy');
       const unit = 10 ** CRYPTO[method].decimals;
@@ -612,6 +626,71 @@ export class PeyaService {
     });
   }
 
+  // ---------- bills (insurance, road traffic) ----------
+
+  /**
+   * Price a bill payment. Billers pay the merchant discount rate, like any QR
+   * merchant, so a wallet payment is free to the customer. Linked sources add
+   * their pull charge; crypto adds the desk's conversion fee.
+   */
+  billQuote(userId: string, amount: number, method: PayMethod = 'wallet'): BillQuote {
+    if (!Number.isSafeInteger(amount) || amount <= 0) throw new PeyaError('invalid_amount', 'Amount must be positive');
+    if (isCryptoAsset(method)) {
+      const price = this.cryptoPrice(method, 'sell');
+      const fee = bps(amount, this.cryptoFeeBps);
+      const unit = 10 ** CRYPTO[method].decimals;
+      const cryptoAmount = Math.ceil((((amount + fee) / 100) / price) * unit);
+      return {
+        amount,
+        method,
+        lines: [{ label: `Conversion fee (${method} to ${this.home})`, amount: fee, payer: 'sender' }],
+        senderFee: fee,
+        totalDebit: amount + fee,
+        crypto: { asset: method, amount: cryptoAmount, price },
+      };
+    }
+    this.assertLinked(this.getUser(userId), method);
+    const q = this.quote({ kind: 'merchant', amount, source: method });
+    return { amount, method, lines: q.lines.filter((l) => l.payer === 'sender'), senderFee: q.senderFee, totalDebit: q.totalDebit };
+  }
+
+  /** Pay a biller such as an insurer or the road traffic authority. Biller accounts are external (sys:biller:*). */
+  payBiller(userId: string, biller: Party, amount: number, opts: { method?: PayMethod; reference?: string; idempotencyKey?: string } = {}): Txn {
+    if (!biller.id.startsWith('sys:biller:')) throw new Error('Biller accounts must start with sys:biller:');
+    return this.once(userId, opts.idempotencyKey, () => {
+      const payer = this.getUser(userId);
+      const method = opts.method ?? 'wallet';
+      if (!isCryptoAsset(method)) {
+        this.assertLinked(payer, method);
+        return this.movePayment('bill_payment', payer, biller, amount, method, opts.reference);
+      }
+      const bq = this.billQuote(userId, amount, method);
+      const c = bq.crypto!;
+      if (this.balance(payer.id, c.asset) < c.amount) throw new PeyaError('insufficient_funds', `Not enough ${c.asset} for this payment and its conversion fee`, 402);
+      if (this.balance(CRYPTO_DESK, this.home) < bq.totalDebit) throw new PeyaError('desk_liquidity', 'The crypto desk cannot convert right now', 503);
+      const mdr = this.quote({ kind: 'merchant', amount }).receiverFee;
+      return this.post({
+        kind: 'bill_payment',
+        asset: this.home,
+        amount,
+        lines: [...bq.lines, ...(mdr > 0 ? [{ label: 'Merchant discount rate', amount: mdr, payer: 'receiver' as const }] : [])],
+        senderFee: bq.senderFee,
+        receiverFee: mdr,
+        from: { id: payer.id, name: payer.name },
+        to: biller,
+        reference: opts.reference,
+        counter: { asset: c.asset, amount: c.amount, rate: c.price },
+        entries: [
+          { account: payer.id, asset: c.asset, delta: -c.amount },
+          { account: CRYPTO_DESK, asset: c.asset, delta: c.amount },
+          { account: CRYPTO_DESK, asset: this.home, delta: -bq.totalDebit },
+          { account: biller.id, asset: this.home, delta: amount - mdr },
+          { account: FEES, asset: this.home, delta: bq.senderFee + mdr },
+        ],
+      });
+    });
+  }
+
   /**
    * Move home currency between ledger accounts, optionally keeping a
    * commission for MobiPeya out of what the receiver gets. Used for ride
@@ -639,6 +718,25 @@ export class PeyaService {
 
   findTxn(id: string): Txn | undefined {
     return this.txns.find((t) => t.id === id);
+  }
+
+  /** A biller pays money into a customer's wallet, such as an approved insurance claim. */
+  billerPayout(biller: Party, userId: string, amount: number, reference: string): Txn {
+    if (!biller.id.startsWith('sys:biller:')) throw new Error('Biller accounts must start with sys:biller:');
+    if (!Number.isSafeInteger(amount) || amount <= 0) throw new PeyaError('invalid_amount', 'Amount must be positive');
+    const u = this.getUser(userId);
+    return this.post({
+      kind: 'claim_payout',
+      asset: this.home,
+      amount,
+      from: biller,
+      to: { id: u.id, name: u.name },
+      reference,
+      entries: [
+        { account: biller.id, asset: this.home, delta: -amount },
+        { account: u.id, asset: this.home, delta: amount },
+      ],
+    });
   }
 
   // ---------- merchant reporting ----------
@@ -692,6 +790,7 @@ export class PeyaService {
     quote?: Quote;
     lines?: FeeLine[];
     senderFee?: number;
+    receiverFee?: number;
     from: Party;
     to: Party;
     source?: FundingSource;
@@ -724,7 +823,7 @@ export class PeyaService {
       asset: p.asset,
       amount: p.amount,
       senderFee: p.quote?.senderFee ?? p.senderFee ?? 0,
-      receiverFee: p.quote?.receiverFee ?? 0,
+      receiverFee: p.quote?.receiverFee ?? p.receiverFee ?? 0,
       lines: p.quote?.lines ?? p.lines ?? [],
       from: p.from,
       to: p.to,
@@ -742,6 +841,10 @@ export class PeyaService {
 /** Flat network fee for a test-chain send, in atomic units: 0.0002 ETH, or 0.10 USDC/USDT. */
 export function cryptoNetworkFee(asset: CryptoAsset): number {
   return asset === 'ETH' ? 20000 : 100000;
+}
+
+function isCryptoAsset(m: PayMethod): m is CryptoAsset {
+  return m in CRYPTO;
 }
 
 function key(owner: string, asset: Asset): string {

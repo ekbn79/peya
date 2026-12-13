@@ -13,3 +13,5 @@ export * from './rides';
 export * from './fleet';
 export * from './orders';
 export * from './seed-mobility';
+export * from './motoring';
+export * from './motoringSeed';

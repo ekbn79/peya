@@ -15,6 +15,7 @@ const PATHS = {
   box: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
   bag: 'M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2',
   wheel: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM3.5 10.5l6.5 1M20.5 10.5l-6.5 1M12 14v7',
+  shield: 'M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6zM9 12l2 2 4-4',
 } as const;
 
 export type IconName = keyof typeof PATHS;

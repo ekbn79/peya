@@ -18,6 +18,7 @@ import jsQR from 'jsqr';
 import { client, DEFAULT_LOCATION, newKey, type ReadQr } from './api';
 import { Icon, QrImage, Sparkline, useLoad, type IconName } from './ui';
 import { DriverMode, OrderDelivery, RideBooking } from './Mobility';
+import { Motoring, MotoringCard } from './Motoring';
 
 type Screen =
   | { name: 'home' }
@@ -32,7 +33,8 @@ type Screen =
   | { name: 'ride' }
   | { name: 'deliver' }
   | { name: 'order'; shopId?: string }
-  | { name: 'driver' };
+  | { name: 'driver' }
+  | { name: 'motoring' };
 
 type Go = (s: Screen) => void;
 
@@ -67,6 +69,7 @@ export function Mobile() {
       {screen.name === 'deliver' && <RideBooking wallet={wallet} kind="delivery" onBack={() => go({ name: 'home' })} onChange={refresh} />}
       {screen.name === 'order' && <OrderDelivery wallet={wallet} shopId={screen.shopId} onBack={() => go({ name: 'home' })} onChange={refresh} />}
       {screen.name === 'driver' && <DriverMode wallet={wallet} onBack={() => go({ name: 'home' })} onChange={refresh} />}
+      {screen.name === 'motoring' && <Motoring wallet={wallet} onPaid={refresh} onBack={() => go({ name: 'home' })} />}
       <TabBar screen={screen.name} go={go} />
     </div>
   );
@@ -157,6 +160,8 @@ function Home({ wallet, go }: { wallet: WalletView; go: Go }) {
         <Action icon="wheel" label="Drive" onClick={() => go({ name: 'driver' })} />
       </div>
 
+      <MotoringCard onOpen={() => go({ name: 'motoring' })} />
+
       {t && (
         <div className="notice">
           <b>Charges, shown before you pay.</b> Merchant QR pay: free to you. Same network send: free. Other network: {formatMoney(t.crossNetwork.flat ?? 0)} {t.currency}. Cash out: {(t.sender.cash_out.bps ?? 0) / 100}% (min {formatMoney(t.sender.cash_out.min ?? 0)}). Pull from a linked wallet: {(t.funding.airtel.bps ?? 0) / 100}%.
@@ -216,6 +221,7 @@ function TxnRow({ txn, me }: { txn: Txn; me: string }) {
     merchant_payment: 'QR payment', p2p: out ? 'Sent' : 'Received', cash_out: 'Cash out', cash_in: 'Cash in',
     crypto_send: 'Crypto sent', crypto_receive: 'Crypto received', crypto_buy: 'Bought crypto', crypto_sell: 'Sold crypto', settlement: 'Settlement',
     ride_payment: txn.reference.startsWith('DLV') ? 'Delivery' : 'Ride', ride_payout: 'Trip earnings', ride_refund: 'Refund', fleet_billing: 'Fleet plan', shop_order: 'Shop order', shop_refund: 'Order refund',
+    bill_payment: 'Bill payment', claim_payout: 'Insurance claim paid',
   };
   const credit = txn.kind === 'crypto_buy' ? true : txn.kind === 'crypto_sell' ? false : !out;
   return (

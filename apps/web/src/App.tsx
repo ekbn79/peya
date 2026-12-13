@@ -3,6 +3,7 @@ import { Mobile } from './Mobile';
 import { Dashboard } from './Dashboard';
 import { Fleet } from './Fleet';
 import { TrackPage } from './Mobility';
+import { Verify } from './Verify';
 
 /** Hash routing so the app works on static hosting such as GitHub Pages. */
 export function App() {
@@ -15,5 +16,6 @@ export function App() {
   if (hash.startsWith('#/dashboard')) return <Dashboard />;
   if (hash.startsWith('#/fleet')) return <Fleet />;
   if (hash.startsWith('#/track/')) return <TrackPage trackingId={decodeURIComponent(hash.slice('#/track/'.length))} />;
+  if (hash.startsWith('#/verify')) return <Verify code={decodeURIComponent(hash.slice('#/verify/'.length))} />;
   return <Mobile />;
 }

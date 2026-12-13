@@ -92,7 +92,7 @@ export function estimateFare(rideClass: RideClass, pickup: LatLng, dropoff: LatL
   return { rideClass, kind: parcelSize ? 'delivery' : 'ride', parcelSize, distanceKm, durationMin, lines, fare };
 }
 
-export interface Vehicle {
+export interface RideVehicle {
   make: string;
   model: string;
   colour: string;
@@ -107,7 +107,7 @@ export interface Driver {
   phone: string;
   city: string;
   rideClass: RideClass;
-  vehicle: Vehicle;
+  vehicle: RideVehicle;
   rating: number;
   trips: number;
   /** Where the driver waits between rides. */
@@ -170,7 +170,7 @@ export interface DriverPublic {
   name: string;
   phone: string;
   rideClass: RideClass;
-  vehicle: Vehicle;
+  vehicle: RideVehicle;
   rating: number;
   trips: number;
 }
@@ -190,7 +190,7 @@ export interface NearbyDriver {
   id: string;
   name: string;
   rideClass: RideClass;
-  vehicle: Vehicle;
+  vehicle: RideVehicle;
   rating: number;
   position: LatLng & { heading: number };
   distanceKm: number;
