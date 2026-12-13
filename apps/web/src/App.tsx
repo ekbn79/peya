@@ -4,9 +4,11 @@ import { Dashboard } from './Dashboard';
 import { Fleet } from './Fleet';
 import { TrackPage } from './Mobility';
 import { Verify } from './Verify';
+import { useLang } from './i18n';
 
 /** Hash routing so the app works on static hosting such as GitHub Pages. */
 export function App() {
+  useLang(); // re-render every screen when the language changes
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {
     const on = () => setHash(location.hash);

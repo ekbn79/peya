@@ -105,3 +105,6 @@ select.input { appearance: none; }
 .qty button { width: 30px; height: 30px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel-2); }
 tr.sel td { background: #0f201d; }
 .alert-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.lang-switch { gap: 4px; flex-wrap: nowrap; }
+.lang-switch .chip { cursor: pointer; }
+.lang-corner { display: flex; justify-content: flex-end; padding: 14px 18px 0; }
