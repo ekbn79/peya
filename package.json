@@ -8,7 +8,8 @@
     "dev:api": "npm run dev -w @peya/api",
     "dev:web": "npm run dev -w @peya/web",
     "build": "npm run build -w @peya/api && npm run build -w @peya/web",
-    "test": "npm test -w @peya/core && npm test -w @peya/api",
+    "test": "npm test -w @peya/core && npm test -w @peya/api && npm run i18n:check",
+    "i18n:check": "node scripts/check-i18n.mjs",
     "typecheck": "tsc -p packages/core && tsc -p apps/api && tsc -p apps/web"
   },
   "engines": { "node": ">=20" }
