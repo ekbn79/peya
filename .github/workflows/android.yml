@@ -44,6 +44,7 @@ jobs:
         env:
           # Empty = demo mode on sample data. Set the repository variable to use a live API.
           VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_GOOGLE_MAPS_KEY: ${{ vars.VITE_GOOGLE_MAPS_KEY }}
       - name: Build APK
         working-directory: apps/web/android
         run: ./gradlew assembleDebug --no-daemon -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}

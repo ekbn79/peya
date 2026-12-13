@@ -81,3 +81,27 @@ td { padding: 10px 6px; border-top: 1px solid var(--line); }
 .pill.warn { background: #2a1616; color: var(--red); }
 select.input { appearance: none; }
 @media (max-width: 640px) { .dash main { padding: 20px 16px; } }
+
+/* maps: rides, delivery and fleet */
+.map { width: 100%; border-radius: 20px; overflow: hidden; border: 1px solid var(--line); background: #0e141b; z-index: 0; }
+.map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6); }
+.map .leaflet-control-attribution { background: rgba(11, 16, 22, 0.75); color: var(--muted); font-size: 10px; }
+.map .leaflet-control-attribution a { color: var(--soft); }
+.map .leaflet-bar a { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.mk-wrap { background: none; border: 0; }
+.mk { position: relative; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; }
+.mk-pin { width: 24px; height: 24px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; color: #0b1016; font-weight: 800; font-size: 12px; border: 2px solid #0b1016; }
+.mk-pin { line-height: 1; }
+.mk-label { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 6px; background: rgba(11, 16, 22, 0.85); color: var(--ink); }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.option { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); width: 100%; text-align: left; }
+.option.on { border-color: var(--accent); background: #0f201d; }
+.option:disabled { opacity: 0.45; }
+.status-dot { width: 8px; height: 8px; border-radius: 4px; display: inline-block; flex: none; }
+.progress { height: 6px; border-radius: 3px; background: #1b2632; overflow: hidden; }
+.progress > span { display: block; height: 100%; background: var(--accent); }
+.code { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: 6px; }
+.qty { display: inline-flex; align-items: center; gap: 8px; }
+.qty button { width: 30px; height: 30px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel-2); }
+tr.sel td { background: #0f201d; }
+.alert-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }

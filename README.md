@@ -10,7 +10,7 @@ A mobile money gateway: pay and get paid by QR code, see every charge before you
 | --- | --- |
 | `packages/core` | The business logic, shared by the API and the browser: integer-money ledger, tariff and fee quotes, EMVCo QR encode/decode with CRC, forex sheet and conversion, nearby places, crypto desk and a hash-linked test chain. |
 | `apps/api` | Express REST API over the core: sessions, wallet, QR payments, sends, quotes, rates, places, crypto, merchant dashboard. Dockerfile included. |
-| `apps/web` | React app. `/#/` is the mobile wallet, `/#/dashboard` is the merchant dashboard. Talks to the API, or runs the core in the browser in demo mode. |
+| `apps/web` | React app. `/#/` is the mobile wallet, `/#/dashboard` is the merchant dashboard, `/#/fleet` is fleet tracking and `/#/track/<id>` is a public delivery tracking page. Talks to the API, or runs the core in the browser in demo mode. |
 | `apps/web/android` | Capacitor Android project that packages the web app as an APK, with camera and location permissions. |
 
 ## Run it
@@ -31,7 +31,7 @@ echo "VITE_API_URL=http://localhost:8080" > apps/web/.env.local
 npm run dev:web
 ```
 
-Demo sign-in: phone `0991234567` (also `0881234567`, `0997654321`), PIN `1234`. Merchant dashboard: `mch_freshmart` or `mch_techhub`, PIN `1234` (set `MERCHANT_PIN` on the API to change it).
+Demo sign-in: phone `0991234567` (also `0881234567`, `0997654321`), PIN `1234`. Merchant dashboard: `mch_freshmart` or `mch_techhub`, PIN `1234` (set `MERCHANT_PIN` on the API to change it). Demo driver: `0999111222`, PIN `1234`. Fleet dashboard: `flt_kwacha` (car hire, Blantyre) or `flt_lakeshore` (health organisation, Lilongwe), PIN `1234` (set `FLEET_PIN` to change it).
 
 ## Features
 
@@ -42,6 +42,12 @@ Demo sign-in: phone `0991234567` (also `0881234567`, `0997654321`), PIN `1234`. 
 - **Crypto (test network).** USDC, USDT and ETH balances; buy with or sell for MWK at a quoted price with a visible conversion fee; send to any test address with a visible network fee; receive by QR; and an explorer showing hash-linked blocks. `GET /api/chain/verify` re-checks the whole chain.
 - **Car and road (concept).** Under *Car and road* on the home screen: reminders for road tax, certificate of fitness (COF), insurance, driver's licence and unpaid fines; side-by-side motor quotes (third party or comprehensive, 1 to 12 months, renewals start when current cover ends) plus ride cover and parcel cover; premiums paid from the wallet, a linked account or test-network USDC, USDT or ETH, with every charge shown first; claims with up to three photos (shrunk on the phone) and a simulated assessor decision that pays into the wallet; road tax, COF inspection booking, driver's licence renewal and fines paid by ticket reference. Every certificate and receipt carries a signed QR that opens `#/verify/<code>`, where a traffic officer or garage sees whether it is genuine and in force. `GET /api/motoring/compliance/:plate` says whether a vehicle is insured, licensed and fit, for the fleet view and car hire. Insurers (Chitetezo General, Nyanja Assurance, Mulanje Mutual, all marked "sample") and the Road Traffic Authority are simulated, and every price is illustrative.
 - **Merchant dashboard.** Today's sales, fees, net and balance to settle, sales by hour, a printable static QR, a dynamic QR per sale, recent transactions, one-click settlement and today's rates.
+- **Rides and kabaza.** Book a Kabaza bicycle, Kabaza motorbike, Go car, Comfort car or Van in Lilongwe or Blantyre. Pick A and B from local places, your location or a tap on the map; see nearby drivers moving on the map, every fare line (base, distance, time, booking fee) and the payment charge before booking. The fare is fixed and held in escrow: the driver is paid at drop-off less a 15% commission, and a cancel before the trip starts refunds in full. Pay from the wallet, a linked Airtel Money, TNM Mpamba or card, or USDC/USDT on the test network. Live driver tracking with ETA, a 4-digit trip code to check you're in the right car.
+- **Parcel delivery.** Send a small, medium or large parcel by kabaza, car or van with the receiver's name and phone. The sender gets a delivery code and a public tracking link (`#/track/<id>`, no phone numbers or codes shown); the courier must enter the receiver's code to finish, which is the proof of delivery. (In demo mode everything runs in one browser, so a tracking link only works there; with the live API it works on any phone.)
+- **Order and deliver.** Order from the local shops in the app (sample catalogues), pin your house on the map or use your location, choose a courier and pay goods and delivery in one go, then track the rider to your door. Cancelling the delivery refunds the goods too.
+- **Driver app.** In the same app, a driver goes online, gets requests with what they'll earn, accepts or declines (offers move on after 45 seconds), marks arrived, starts and completes trips, and sees today's earnings, paid straight into their MobiPeya wallet.
+- **Fleet tracking.** For car hire companies and organisations: live map of every vehicle (moving, idle, parked, offline), today's distance, trip history with the route drawn on the map, speeding alerts per vehicle limit, geofences that alert on leaving an area or entering a zone, driver assignment, and a monthly per-vehicle plan paid from the organisation's MobiPeya account. Sample fleets drive on simulated GPS around Blantyre, Zomba and Lilongwe.
+- **Maps.** OpenStreetMap through Leaflet by default, no key needed. Set `VITE_GOOGLE_MAPS_KEY` at build time to draw the same maps with Google Maps instead.
 - **Safety basics.** Double-entry ledger that refuses unbalanced or overdrawn postings, idempotency keys on every money-moving call, session tokens with expiry, PIN attempt lockout, input validation and size limits, user and merchant sessions kept separate.
 
 ## API
@@ -81,6 +87,27 @@ All amounts are whole numbers of minor units (tambala for MWK; 6 decimals for US
 | `GET /api/merchant/summary` | merchant | Dashboard figures |
 | `POST /api/merchant/qr` | merchant | Dynamic QR `{amount?, reference?}` |
 | `POST /api/merchant/settle` | merchant | Pay out the balance |
+| `GET /api/rides/places`, `/api/rides/classes` | | Pickup places, ride types and parcel sizes |
+| `GET /api/rides/drivers?lat=&lng=&class=` | | Free drivers nearby with position and ETA |
+| `POST /api/rides/estimate` | | Fares per ride type `{pickup, dropoff, parcelSize?}` |
+| `POST /api/rides/pay-quote` | | Payment charge for a fare `{amount, method}` |
+| `POST /api/rides` | user | Book a ride or delivery `{pickup, dropoff, rideClass, method, parcel?}` |
+| `GET /api/rides/current`, `/api/rides/:id`, `/api/me/rides` | user | Live ride with driver position, history |
+| `POST /api/rides/:id/cancel` | user | Cancel with refund before the trip starts |
+| `GET /api/track/:trackingId` | | Public delivery tracking |
+| `GET /api/shop/catalog`, `POST /api/shop/quote` | | Shop items and an order quote |
+| `POST /api/shop/orders`, `GET /api/me/orders` | user | Order with home delivery `{shopId, items, home, rideClass, method}` |
+| `GET /api/driver/me`, `POST /api/driver/online` | user (driver) | Driver dashboard, go online or offline |
+| `POST /api/driver/rides/:id/:action` | user (driver) | `accept`, `decline`, `arrived`, `start`, `complete` (`{code}` for deliveries) |
+| `POST /api/driver/location` | user (driver) | Report the driver's GPS position |
+| `POST /api/fleet/session` | | Fleet sign in `{orgId, pin}` |
+| `GET /api/fleet/overview` | fleet | Vehicles, drivers, geofences, alerts, invoice |
+| `GET /api/fleet/vehicles/:id/trips` | fleet | Trip history with routes |
+| `POST /api/fleet/vehicles/:id/assign`, `/speed-limit` | fleet | `{driverId or null}`, `{kph}` |
+| `POST /api/fleet/alerts/:id/ack`, `/api/fleet/alerts/ack-all` | fleet | Acknowledge alerts |
+| `POST /api/fleet/geofences`, `/api/fleet/geofences/:id/delete` | fleet | `{name, center, radiusM, rule: stay_inside or keep_out}` |
+| `POST /api/fleet/billing/pay` | fleet | Pay this month's plan |
+| `POST /api/fleet/telemetry` | `X-Device-Key` | GPS tracker pings: one ping or `{pings: [...]}` up to 100 |
 
 ## Deploy
 
@@ -99,7 +126,11 @@ docker build -f apps/api/Dockerfile -t peya-api .
 docker run -p 8080:8080 -e CORS_ORIGIN=https://ekbn79.github.io -e MERCHANT_PIN=change-me peya-api
 ```
 
-`render.yaml` describes the same service for Render; Fly.io, Railway, Azure Container Apps or a VM work the same way. Environment: `PORT` (default 8080), `CORS_ORIGIN` (comma-separated, default `*`), `MERCHANT_PIN`, `VERIFY_SECRET` (signs certificate and receipt QR codes).
+`render.yaml` describes the same service for Render; Fly.io, Railway, Azure Container Apps or a VM work the same way. Environment: `PORT` (default 8080), `CORS_ORIGIN` (comma-separated, default `*`), `MERCHANT_PIN`, `FLEET_PIN`, `DEVICE_KEY` (shared secret for GPS trackers), `VERIFY_SECRET` (signs certificate and receipt QR codes).
+
+**Google Maps (optional).** Maps use OpenStreetMap unless the `VITE_GOOGLE_MAPS_KEY` repository variable is set, in which case the web app and APK are built with Google Maps. Create the key in Google Cloud Console (a billing account is required; Google gives a monthly free allowance), enable the Maps JavaScript API, and restrict the key to your site (for example `https://ekbn79.github.io/*`).
+
+**Connecting real GPS trackers.** Point any tracker or phone app that can make HTTPS calls at `POST /api/fleet/telemetry` with the `X-Device-Key` header and `{deviceId, at, lat, lng, speedKph, heading?, ignition?}`; register each tracker's id (usually its IMEI) on the vehicle. Hardware trackers that use their own binary protocols (Teltonika, Concox, Queclink and others) connect through a protocol gateway such as Traccar, which forwards positions to that endpoint. Pings are de-duplicated by time, so trackers can safely resend after losing signal.
 
 ## Going to production
 
@@ -109,5 +140,6 @@ This prototype keeps state in memory and resets on restart. Before real money:
 - **Storage.** Move the ledger to PostgreSQL with one transaction per posting, unique idempotency keys and an outbox for operator callbacks.
 - **Identity.** Real KYC tiers, PINs hashed with argon2id, device binding, OTP on new devices, merchant users with roles.
 - **Integrations.** Replace the simulated funding sources with operator APIs (Airtel Money, TNM Mpamba, M-Pesa, MTN MoMo), a card processor and the national switch; replace `SampleRateProvider` with central bank and dealer feeds; replace `SimulatedTestnet` with a public testnet adapter, then a regulated custodian for mainnet.
+- **Rides, delivery and fleet.** Driver onboarding with licence, vehicle and police checks; road traffic and insurance requirements for taxis and motorcycle taxis in each city; a routing engine (such as OSRM or Google Directions) instead of the straight-line street approximation; real driver GPS from the phone; SMS of the delivery code to the receiver; per-city fare tables in the back office; data protection rules for storing location history.
 - **Insurance and road traffic.** Selling or arranging insurance in Malawi needs registration as an insurance agent or broker with the Registrar of Insurance (the Reserve Bank of Malawi) under the Insurance Act, and a written agency agreement with each insurer; premiums collected for an insurer are usually held in trust. Road tax, COF, licence and fine payments need an integration agreement with the Directorate of Road Traffic and Safety Services and its MalTIS system, so that a payment updates the official record and a MobiPeya receipt is accepted at roadblocks. Set `VERIFY_SECRET` and keep claim photos in object storage, not in memory.
 - **Controls.** AML monitoring, sanctions screening, limits per KYC tier, reconciliation against the trust account, audit logging.

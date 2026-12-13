@@ -1,5 +1,6 @@
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
+import { registerMobility } from './mobility';
 import {
   CRYPTO,
   PeyaError,
@@ -19,12 +20,16 @@ export interface AppOptions {
   corsOrigin?: string;
   /** PIN for merchant dashboard sign-in in the demo. */
   merchantPin?: string;
+  /** PIN for fleet dashboard sign-in in the demo. */
+  fleetPin?: string;
+  /** Shared secret GPS trackers send in the X-Device-Key header. */
+  deviceKey?: string;
   sessionTtlMs?: number;
   /** Insurance and road traffic services. Defaults to sample data on the same service. */
   motoring?: MotoringService;
 }
 
-type Principal = { kind: 'user' | 'merchant'; id: string; expires: number };
+export type Principal = { kind: 'user' | 'merchant' | 'fleet'; id: string; expires: number };
 
 const FUNDING: FundingSource[] = ['wallet', 'airtel', 'tnm', 'mpesa', 'mtn', 'card'];
 const KINDS: PaymentKind[] = ['merchant', 'p2p', 'cash_out', 'cash_in'];
@@ -49,7 +54,7 @@ export function createApp(opts: AppOptions) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
     }
-    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key, X-Device-Key');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     if (req.method === 'OPTIONS') return void res.sendStatus(204);
@@ -228,6 +233,9 @@ export function createApp(opts: AppOptions) {
   }));
   app.post('/api/merchant/settle', route((req) => svc.settle(principal(req, 'merchant'))));
 
+  // ---------- rides, delivery, shop orders and fleet tracking ----------
+
+  registerMobility(app, { svc, principal, route, idem, issue, throttle, failed, fleetPinHash: sha(opts.fleetPin ?? '1234'), deviceKeyHash: sha(opts.deviceKey ?? 'demo-device-key') });
   // ---------- insurance and road traffic ----------
 
   registerMotoringRoutes(app, { motoring: opts.motoring ?? createDemoMotoring(svc), principal: (req) => principal(req, 'user'), route, idem });
@@ -264,7 +272,7 @@ export function int(v: unknown, name: string): number {
   return n;
 }
 
-function num(v: unknown, name: string, min: number, max: number): number {
+export function num(v: unknown, name: string, min: number, max: number): number {
   const n = Number(v);
   if (v === undefined || !Number.isFinite(n) || n < min || n > max) throw new PeyaError('bad_request', `${name} is out of range`);
   return n;
@@ -279,11 +287,11 @@ export function optSource(v: unknown): FundingSource | undefined {
   return v === undefined ? undefined : oneOf(v, FUNDING, 'source');
 }
 
-function asset(v: unknown): CryptoAsset {
+export function asset(v: unknown): CryptoAsset {
   if (typeof v !== 'string' || !isCrypto(v)) throw new PeyaError('bad_request', 'asset must be USDC, USDT or ETH');
   return v;
 }
 
-function sha(text: string): string {
+export function sha(text: string): string {
   return createHash('sha256').update(text).digest('hex');
 }

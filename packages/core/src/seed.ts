@@ -2,6 +2,7 @@ import { SampleRateProvider } from './forex';
 import type { OnlineShop, Place } from './places';
 import { PeyaService, type ServiceOptions } from './service';
 import { SAMPLE_TARIFF_MWK } from './tariff';
+import { DEMO_DRIVER_USER, MOBILITY_OPENING_BALANCES, SAMPLE_FLEET_OPTIONS, SAMPLE_ORDER_OPTIONS, SAMPLE_RIDE_OPTIONS } from './seed-mobility';
 
 /**
  * Sample people, merchants, places and balances for the demo. Every name is
@@ -34,7 +35,11 @@ export async function sampleOptions(now: () => Date = () => new Date()): Promise
       { id: 'usr_thandiwe', name: 'Thandiwe M.', phone: '0991234567', network: 'airtel', linked: ['airtel', 'card'], pin: DEMO_PIN },
       { id: 'usr_chisomo', name: 'Chisomo B.', phone: '0881234567', network: 'tnm', linked: ['tnm'], pin: DEMO_PIN },
       { id: 'usr_james', name: 'James P.', phone: '0997654321', network: 'airtel', linked: ['airtel'], pin: DEMO_PIN },
+      { ...DEMO_DRIVER_USER, pin: DEMO_PIN },
     ],
+    rides: SAMPLE_RIDE_OPTIONS,
+    fleet: SAMPLE_FLEET_OPTIONS,
+    orders: SAMPLE_ORDER_OPTIONS,
     merchants: [
       { id: 'mch_freshmart', name: 'Capital Fresh Mart', city: 'Lilongwe', mcc: '5411', settlementAccount: 'Bank account ending 0931' },
       { id: 'mch_techhub', name: 'TechHub MW', city: 'Blantyre', mcc: '5732', settlementAccount: 'Bank account ending 5520' },
@@ -57,8 +62,9 @@ export async function sampleOptions(now: () => Date = () => new Date()): Promise
       ['sys:crypto-desk', 'USDC', 100000000000],
       ['sys:crypto-desk', 'USDT', 100000000000],
       ['sys:crypto-desk', 'ETH', 5000000000],
+      ...MOBILITY_OPENING_BALANCES,
       // Opening equity so the ledger balances per asset.
-      ['sys:opening-equity', 'MWK', -(24856000 + 5000000 + 12000000 + 200000000 + 150000000 + 5000000000)],
+      ['sys:opening-equity', 'MWK', -(24856000 + 5000000 + 12000000 + 200000000 + 150000000 + 5000000000 + MOBILITY_OPENING_BALANCES.reduce((a, [, , n]) => a + n, 0))],
       ['sys:opening-equity', 'USDC', -(25000000 + 100000000000)],
       ['sys:opening-equity', 'USDT', -100000000000],
       ['sys:opening-equity', 'ETH', -(1500000 + 5000000000)],
