@@ -1,4 +1,4 @@
-import { createDemoService, MotoringService, sampleMotoring, SampleRateProvider } from '@peya/core';
+import { createDemoService, MotoringService, sampleMotoring, SampleRateProvider, sampleSocial, SocialService } from '@peya/core';
 import { createApp } from './app';
 
 const port = Number(process.env.PORT ?? 8080);
@@ -11,6 +11,9 @@ const app = createApp({
   deviceKey: process.env.DEVICE_KEY,
   // Signs the QR codes on insurance certificates and road traffic receipts.
   motoring: new MotoringService(service, { ...sampleMotoring(), verifySecret: process.env.VERIFY_SECRET }),
+  // Ticheze Malawi. No email sender is wired up yet, so business page codes are shown in the app
+  // unless SHOW_EMAIL_CODES=false (set that once codes go out by email).
+  social: new SocialService(service, { ...sampleSocial(), revealCodes: process.env.SHOW_EMAIL_CODES !== 'false' }),
 });
 
 // Refresh rates every hour. Swap SampleRateProvider for a real feed.

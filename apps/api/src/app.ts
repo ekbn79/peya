@@ -11,8 +11,9 @@ import {
   type MotoringService,
   type PeyaService,
 } from '@peya/core';
-import { createDemoMotoring } from '@peya/core';
+import { createDemoMotoring, createDemoSocial, type SocialService } from '@peya/core';
 import { registerMotoringRoutes } from './motoring';
+import { registerSocialRoutes } from './social';
 
 export interface AppOptions {
   service: PeyaService;
@@ -27,6 +28,8 @@ export interface AppOptions {
   sessionTtlMs?: number;
   /** Insurance and road traffic services. Defaults to sample data on the same service. */
   motoring?: MotoringService;
+  /** Ticheze Malawi social space. Defaults to sample data on the same service. */
+  social?: SocialService;
 }
 
 export type Principal = { kind: 'user' | 'merchant' | 'fleet'; id: string; expires: number };
@@ -43,10 +46,11 @@ export function createApp(opts: AppOptions) {
   const attempts = new Map<string, { count: number; until: number }>();
 
   app.disable('x-powered-by');
-  // Small bodies everywhere, except insurance claims, which carry up to three compressed photos.
+  // Small bodies everywhere, except insurance claims and social posts and stories, which carry compressed photos.
   const smallJson = express.json({ limit: '16kb' });
-  const claimJson = express.json({ limit: '1.5mb' });
-  app.use((req, res, next) => (req.path === '/api/motoring/claims' ? claimJson : smallJson)(req, res, next));
+  const photoJson = express.json({ limit: '2mb' });
+  const withPhotos = new Set(['/api/motoring/claims', '/api/social/posts', '/api/social/stories']);
+  app.use((req, res, next) => (withPhotos.has(req.path) ? photoJson : smallJson)(req, res, next));
   app.use((req, res, next) => {
     const origin = req.headers.origin;
     if (allowed.includes('*')) res.setHeader('Access-Control-Allow-Origin', '*');
@@ -239,6 +243,10 @@ export function createApp(opts: AppOptions) {
   // ---------- insurance and road traffic ----------
 
   registerMotoringRoutes(app, { motoring: opts.motoring ?? createDemoMotoring(svc), principal: (req) => principal(req, 'user'), route, idem });
+
+  // ---------- Ticheze Malawi social space ----------
+
+  registerSocialRoutes(app, { social: opts.social ?? createDemoSocial(svc), principal: (req) => principal(req, 'user'), route, idem });
 
   // ---------- errors ----------
 
