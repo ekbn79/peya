@@ -30,6 +30,8 @@ export interface AppOptions {
   motoring?: MotoringService;
   /** Ticheze Malawi social space. Defaults to sample data on the same service. */
   social?: SocialService;
+  /** Sample money (tambala) given to each new sign-up so they can try the app. 0 for real money. */
+  signupCredit?: number;
 }
 
 export type Principal = { kind: 'user' | 'merchant' | 'fleet'; id: string; expires: number };
@@ -46,6 +48,8 @@ export function createApp(opts: AppOptions) {
   const attempts = new Map<string, { count: number; until: number }>();
 
   app.disable('x-powered-by');
+  // One reverse proxy in front (Render, Fly and similar), so req.ip is the caller's address.
+  app.set('trust proxy', 1);
   // Small bodies everywhere, except insurance claims and social posts and stories, which carry compressed photos.
   const smallJson = express.json({ limit: '16kb' });
   const photoJson = express.json({ limit: '2mb' });
@@ -155,6 +159,15 @@ export function createApp(opts: AppOptions) {
       failed(throttleKey);
       throw e;
     }
+  }));
+  app.post('/api/register', route((req) => {
+    const b = body(req);
+    // At most 5 sign-ups per address every 5 minutes.
+    const throttleKey = `r:${req.ip}`;
+    throttle(throttleKey);
+    failed(throttleKey);
+    const user = svc.register({ name: str(b.name, 'name', 40), phone: str(b.phone, 'phone', 20), pin: str(b.pin, 'pin', 12) }, { welcomeCredit: opts.signupCredit ?? 0 });
+    return { token: issue('user', user.id), wallet: svc.wallet(user.id) };
   }));
   app.get('/api/me/wallet', route((req) => svc.wallet(principal(req, 'user'))));
   app.get('/api/me/transactions', route((req) => svc.history(principal(req, 'user'))));

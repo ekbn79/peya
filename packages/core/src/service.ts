@@ -53,7 +53,8 @@ export type TxnKind =
   | 'shop_refund'
   | 'bill_payment'
   | 'claim_payout'
-  | 'social_bonus';
+  | 'social_bonus'
+  | 'welcome_credit';
 
 /** How a customer pays for a bill, ride or order: a fiat source, or test-network crypto converted at the desk. */
 export type PayMethod = FundingSource | CryptoAsset;
@@ -230,6 +231,46 @@ export class PeyaService {
       throw new PeyaError('invalid_credentials', 'Phone number or PIN is wrong', 401);
     }
     return user;
+  }
+
+  /**
+   * Open a wallet for a Malawian mobile number (+265, Airtel 09x or TNM 08x)
+   * with the person's own PIN. A sample welcome credit can be added so new
+   * accounts can try the app; set it to 0 for real money.
+   */
+  register(input: { name: string; phone: string; pin: string }, opts: { welcomeCredit?: number } = {}): User {
+    const phone = normalizePhone(input.phone);
+    if (!/^0[89]\d{8}$/.test(phone)) throw new PeyaError('bad_phone', 'Use a Malawian mobile number, such as 0991 234 567 or +265 881 234 567');
+    if ([...this.users.values()].some((u) => u.phone === phone)) throw new PeyaError('phone_taken', 'That number already has an account. Sign in instead.', 409);
+    if (!/^\d{4,6}$/.test(input.pin)) throw new PeyaError('bad_pin', 'Your PIN must be 4 to 6 digits');
+    if (/^(\d)\1+$/.test(input.pin) || '0123456789'.includes(input.pin) || '9876543210'.includes(input.pin)) {
+      throw new PeyaError('weak_pin', 'Pick a PIN that is harder to guess than repeated or running digits');
+    }
+    const name = input.name.trim().replace(/\s+/g, ' ');
+    if (name.length < 2 || name.length > 40) throw new PeyaError('bad_name', 'Enter your name (2 to 40 letters)');
+    const id = `usr_${hashHex(`phone:${phone}`).slice(0, 12)}`;
+    const network: Network = phone.startsWith('08') ? 'tnm' : 'airtel';
+    const user: User = { id, name, phone, network, linked: [network], pinHash: pinHash(id, input.pin) };
+    this.restoreUser(user, opts);
+    return user;
+  }
+
+  /** Put back an account saved earlier (for example on the device in demo mode). */
+  restoreUser(user: User, opts: { welcomeCredit?: number } = {}): void {
+    if (this.users.has(user.id) || [...this.users.values()].some((u) => u.phone === user.phone)) return;
+    this.users.set(user.id, { ...user });
+    const credit = opts.welcomeCredit ?? 0;
+    if (credit > 0) {
+      this.transfer({
+        kind: 'welcome_credit',
+        fromAccount: 'sys:welcome-credit',
+        from: { id: 'sys:welcome-credit', name: 'MobiPeya demo credit' },
+        toAccount: user.id,
+        to: { id: user.id, name: user.name },
+        amount: credit,
+        reference: 'Sample money to try the app',
+      });
+    }
   }
 
   getUser(id: string): User {

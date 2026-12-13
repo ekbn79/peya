@@ -9,6 +9,8 @@ const app = createApp({
   merchantPin: process.env.MERCHANT_PIN,
   fleetPin: process.env.FLEET_PIN,
   deviceKey: process.env.DEVICE_KEY,
+  // Sample money for each new sign-up (MWK 50,000 by default) while the API runs on sample data.
+  signupCredit: Number(process.env.SIGNUP_CREDIT_TAMBALA ?? 5_000_000),
   // Signs the QR codes on insurance certificates and road traffic receipts.
   motoring: new MotoringService(service, { ...sampleMotoring(), verifySecret: process.env.VERIFY_SECRET }),
   // Ticheze Malawi. No email sender is wired up yet, so business page codes are shown in the app
