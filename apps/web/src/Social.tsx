@@ -17,93 +17,94 @@ import { compress } from './Motoring';
 import { Photo, SCENE_NAMES } from './scenes';
 import { social, type FeedTab } from './socialApi';
 import { Icon, useLoad } from './ui';
+import { t } from './i18n';
 
 /**
  * Every word people see in Ticheze Malawi, in one place, so a Chichewa (or
  * other) translation can replace this object without touching the screens.
  */
 export const T = {
-  brand: 'Ticheze Malawi',
-  tagline: 'Share Malawi, earn for local content.',
-  back: '‹ Back',
-  joinTitle: 'Join Ticheze Malawi',
-  joinWho: 'Only Malawian accounts can join. Your MobiPeya wallet number must be a +265 Airtel or TNM number, and every handle ends in .mw.',
-  joinBusiness: 'Businesses get pages too, once they confirm an email on a .mw domain (for example info@yourshop.co.mw).',
-  joinBonus: 'Posts about your district, farming, market prices and jobs earn a bonus paid into your MobiPeya wallet when the community engages with them.',
-  notEligible: 'Ticheze Malawi is only for Malawian numbers (+265). This wallet cannot join.',
-  handle: 'Handle',
-  district: 'District',
-  bio: 'About you (optional)',
-  join: 'Join',
-  joining: 'Joining…',
-  tabs: { feed: 'Feed', pulse: 'Pulse', bonus: 'Bonus', me: 'Me' },
-  feedTabs: { for_you: 'For you', following: 'Following', district: 'My district' } as Record<FeedTab, string>,
-  compose: "What's happening in your district?",
-  yourStory: 'Your story',
-  newPost: 'New post',
-  newStory: 'New story',
-  postAs: 'Post as',
-  topic: 'Topic',
-  text: 'Write something',
-  addPhoto: 'Add photo',
-  samplePhoto: 'Sample picture',
-  priceItem: 'Item (e.g. maize)',
-  priceUnit: 'Unit (e.g. kg)',
-  priceAmount: 'Price (MWK)',
-  post: 'Post',
-  posting: 'Posting…',
-  share: 'Share story',
-  caption: 'Caption (optional)',
-  like: 'Like',
-  comment: 'Comment',
-  report: 'Report',
-  reported: 'Reported',
-  writeComment: 'Write a comment',
-  send: 'Send',
-  held: 'Held for review after community reports. Only you can see it.',
-  simulate: 'Demo: let the community react',
-  earned: (pts: number) => `Earned ${pts} pts`,
-  confirmed: (a: number, b: number) => `${a} of ${b} community confirmations`,
-  follow: 'Follow',
-  following: 'Following',
-  followers: 'followers',
-  posts: 'Posts',
-  noPosts: 'No posts yet.',
-  pulseTitle: 'Malawi pulse',
-  pulseIntro: 'What people across Malawi are posting about, for communities, government and companies. Built from Ticheze posts.',
-  pulsePosts: 'Posts, last 30 days',
-  pulseCreators: 'Creators',
-  pulseDistricts: 'Most active districts',
-  pulseTopics: 'Topics',
-  pulseTags: 'Trending tags',
-  pulsePrices: 'Market prices people reported',
-  median: 'median',
-  reports: 'reports',
-  bonusTitle: 'Your local content bonus',
-  available: 'Ready to claim',
-  today: 'Today',
-  thisMonth: 'This month',
-  claim: 'Claim to wallet',
-  claiming: 'Claiming…',
-  claimMin: (n: number) => `You can claim from ${n} points.`,
-  claimed: (amt: string) => `MWK ${amt} paid into your MobiPeya wallet.`,
-  howEarn: 'How you earn',
-  fairPlay: 'Fair play rules',
-  recent: 'Recent points',
-  pool: 'Bonus pool left this month',
-  pages: 'Business pages',
-  newPage: 'Start a business page',
-  pageName: 'Business name',
-  pageCategory: 'Type of business',
-  pageEmail: 'Business email on a .mw domain',
-  create: 'Create page',
-  confirmCode: '6-digit code from the email',
-  confirm: 'Confirm',
-  demoCode: (c: string) => `Demo: the code is ${c}. A live service emails it.`,
-  pending: 'Waiting for email code',
-  verified: 'Verified',
-  concept: 'Concept with sample data. Bonus values, caps and the sponsor pool are illustrative.',
-  ago: (mins: number) => (mins < 1 ? 'now' : mins < 60 ? `${mins}m` : mins < 1440 ? `${Math.floor(mins / 60)}h` : `${Math.floor(mins / 1440)}d`),
+  get brand() { return t('Ticheze Malawi'); },
+  get tagline() { return t('Share Malawi, earn for local content.'); },
+  get back() { return t('‹ Back'); },
+  get joinTitle() { return t('Join Ticheze Malawi'); },
+  get joinWho() { return t('Only Malawian accounts can join. Your MobiPeya wallet number must be a +265 Airtel or TNM number, and every handle ends in .mw.'); },
+  get joinBusiness() { return t('Businesses get pages too, once they confirm an email on a .mw domain (for example info@yourshop.co.mw).'); },
+  get joinBonus() { return t('Posts about your district, farming, market prices and jobs earn a bonus paid into your MobiPeya wallet when the community engages with them.'); },
+  get notEligible() { return t('Ticheze Malawi is only for Malawian numbers (+265). This wallet cannot join.'); },
+  get handle() { return t('Handle'); },
+  get district() { return t('District'); },
+  get bio() { return t('About you (optional)'); },
+  get join() { return t('Join'); },
+  get joining() { return t('Joining…'); },
+  get tabs() { return { feed: t('Feed'), pulse: t('Pulse'), bonus: t('Bonus'), me: t('Me') }; },
+  get feedTabs(): Record<FeedTab, string> { return { for_you: t('For you'), following: t('Following'), district: t('My district') }; },
+  get compose() { return t("What's happening in your district?"); },
+  get yourStory() { return t('Your story'); },
+  get newPost() { return t('New post'); },
+  get newStory() { return t('New story'); },
+  get postAs() { return t('Post as'); },
+  get topic() { return t('Topic'); },
+  get text() { return t('Write something'); },
+  get addPhoto() { return t('Add photo'); },
+  get samplePhoto() { return t('Sample picture'); },
+  get priceItem() { return t('Item (e.g. maize)'); },
+  get priceUnit() { return t('Unit (e.g. kg)'); },
+  get priceAmount() { return t('Price (MWK)'); },
+  get post() { return t('Post'); },
+  get posting() { return t('Posting…'); },
+  get share() { return t('Share story'); },
+  get caption() { return t('Caption (optional)'); },
+  get like() { return t('Like'); },
+  get comment() { return t('Comment'); },
+  get report() { return t('Report'); },
+  get reported() { return t('Reported'); },
+  get writeComment() { return t('Write a comment'); },
+  get send() { return t('Send'); },
+  get held() { return t('Held for review after community reports. Only you can see it.'); },
+  get simulate() { return t('Demo: let the community react'); },
+  earned: (pts: number) => t('Earned {pts} pts', { pts }),
+  confirmed: (a: number, b: number) => t('{a} of {b} community confirmations', { a, b }),
+  get follow() { return t('Follow'); },
+  get following() { return t('Following'); },
+  get followers() { return t('followers'); },
+  get posts() { return t('Posts'); },
+  get noPosts() { return t('No posts yet.'); },
+  get pulseTitle() { return t('Malawi pulse'); },
+  get pulseIntro() { return t('What people across Malawi are posting about, for communities, government and companies. Built from Ticheze posts.'); },
+  get pulsePosts() { return t('Posts, last 30 days'); },
+  get pulseCreators() { return t('Creators'); },
+  get pulseDistricts() { return t('Most active districts'); },
+  get pulseTopics() { return t('Topics'); },
+  get pulseTags() { return t('Trending tags'); },
+  get pulsePrices() { return t('Market prices people reported'); },
+  get median() { return t('median'); },
+  get reports() { return t('reports'); },
+  get bonusTitle() { return t('Your local content bonus'); },
+  get available() { return t('Ready to claim'); },
+  get today() { return t('Today'); },
+  get thisMonth() { return t('This month'); },
+  get claim() { return t('Claim to wallet'); },
+  get claiming() { return t('Claiming…'); },
+  claimMin: (n: number) => t('You can claim from {n} points.', { n }),
+  claimed: (amt: string) => t('MWK {amt} paid into your MobiPeya wallet.', { amt }),
+  get howEarn() { return t('How you earn'); },
+  get fairPlay() { return t('Fair play rules'); },
+  get recent() { return t('Recent points'); },
+  get pool() { return t('Bonus pool left this month'); },
+  get pages() { return t('Business pages'); },
+  get newPage() { return t('Start a business page'); },
+  get pageName() { return t('Business name'); },
+  get pageCategory() { return t('Type of business'); },
+  get pageEmail() { return t('Business email on a .mw domain'); },
+  get create() { return t('Create page'); },
+  get confirmCode() { return t('6-digit code from the email'); },
+  get confirm() { return t('Confirm'); },
+  demoCode: (c: string) => t('Demo: the code is {c}. A live service emails it.', { c }),
+  get pending() { return t('Waiting for email code'); },
+  get verified() { return t('Verified'); },
+  get concept() { return t('Concept with sample data. Bonus values, caps and the sponsor pool are illustrative.'); },
+  ago: (mins: number) => (mins < 1 ? t('now') : mins < 60 ? t('{n}m', { n: mins }) : mins < 1440 ? t('{n}h', { n: Math.floor(mins / 60) }) : t('{n}d', { n: Math.floor(mins / 1440) })),
 };
 
 type Tab = 'feed' | 'pulse' | 'bonus' | 'me';
@@ -121,7 +122,7 @@ export function Social({ wallet, onBack, onPaid }: { wallet: WalletView; onBack:
   const [overlay, setOverlay] = useState<Overlay>({ o: 'none' });
   const refresh = () => setTick((t) => t + 1);
 
-  if (me.error) return <div className="screen"><button className="back" onClick={onBack}>{T.back}</button><p className="error">{me.error}</p></div>;
+  if (me.error) return <div className="screen"><button className="back" onClick={onBack}>{T.back}</button><p className="error">{t(me.error)}</p></div>;
   if (!me.data) return <div className="screen"><p className="muted">…</p></div>;
   const m = me.data;
   if (!m.profile) return <Join me={m} onBack={onBack} onDone={refresh} />;
@@ -190,7 +191,7 @@ function Join({ me, onBack, onDone }: { me: SocialMe; onBack: () => void; onDone
         <span className="up">{T.joinBonus}</span>
       </div>
       {!me.eligible ? (
-        <p className="error">{me.reason ?? T.notEligible}</p>
+        <p className="error">{me.reason ? t(me.reason) : T.notEligible}</p>
       ) : (
         <>
           <h2>{T.joinTitle}</h2>
@@ -203,7 +204,7 @@ function Join({ me, onBack, onDone }: { me: SocialMe; onBack: () => void; onDone
           </label>
           <DistrictSelect value={district} onChange={setDistrict} />
           <label className="field">{T.bio}<input className="input" maxLength={160} value={bio} onChange={(e) => setBio(e.target.value)} /></label>
-          {error && <div className="error" role="alert">{error}</div>}
+          {error && <div className="error" role="alert">{t(error)}</div>}
           <button className="btn" disabled={busy || handle.length < 3} onClick={join}>{busy ? T.joining : T.join}</button>
         </>
       )}
@@ -240,7 +241,7 @@ function Feed({ me, tick, onChange, open }: { me: SocialMe; tick: number; onChan
 
   return (
     <>
-      <div className="hscroll" aria-label="Stories" style={{ paddingBottom: 4 }}>
+      <div className="hscroll" aria-label={t('Stories')} style={{ paddingBottom: 4 }}>
         <button className="story" onClick={() => open({ o: 'compose', story: true })}>
           <span className="story-ring add"><span className="story-face" style={avatarStyle(me.profile!.hue)}><Icon name="plus" size={20} /></span></span>
           <span className="small">{T.yourStory}</span>
@@ -265,7 +266,7 @@ function Feed({ me, tick, onChange, open }: { me: SocialMe; tick: number; onChan
         {tag && <button className="chip on" onClick={() => setTag(undefined)}>#{tag} ✕</button>}
       </div>
 
-      {feed.error && <p className="error">{feed.error}</p>}
+      {feed.error && <p className="error">{t(feed.error)}</p>}
       {posts.map((p) => <PostCard key={p.id} post={p} onChange={replace} onTag={setTag} onProfile={(h) => open({ o: 'profile', handle: h })} />)}
       {feed.data && posts.length === 0 && <p className="muted">{T.noPosts}</p>}
       <p className="muted small">{T.concept}</p>
@@ -304,7 +305,7 @@ function PostCard({ post, onChange, onTag, onProfile }: { post: PostView; onChan
             <span className="muted small">@{post.author.handle} · {post.district} · {T.ago(minutesSince(post.createdAt))}</span>
           </span>
         </button>
-        <span className="pill">{CATEGORY_LABEL[post.category]}</span>
+        <span className="pill">{t(CATEGORY_LABEL[post.category])}</span>
       </div>
       {post.status === 'held' && <div className="notice" style={{ margin: '0 14px' }}>{T.held}</div>}
       {post.text && <p style={{ margin: '0 14px', whiteSpace: 'pre-wrap', lineHeight: 1.45 }}>{withTags(post.text, onTag)}</p>}
@@ -337,7 +338,7 @@ function PostCard({ post, onChange, onTag, onProfile }: { post: PostView; onChan
             <span className="muted">{T.confirmed(post.earning.confirmed, post.earning.needed)}</span>
           </div>
           <div className="progress"><span style={{ width: `${(post.earning.confirmed / post.earning.needed) * 100}%` }} /></div>
-          {post.earning.note && <span className="muted small">{post.earning.note}</span>}
+          {post.earning.note && <span className="muted small">{t(post.earning.note)}</span>}
           {client.mode === 'demo' && post.status === 'live' && post.earning.confirmed < post.earning.needed && (
             <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => act(() => social.simulate(post.id))}>{T.simulate}</button>
           )}
@@ -348,7 +349,7 @@ function PostCard({ post, onChange, onTag, onProfile }: { post: PostView; onChan
           {post.comments.map((c) => (
             <div key={c.id} className="small"><b>{c.author.handle}</b> <span className="soft">{c.text}</span></div>
           ))}
-          {post.commentCount > post.comments.length && <span className="muted small">+{post.commentCount - post.comments.length} more</span>}
+          {post.commentCount > post.comments.length && <span className="muted small">{t('+{n} more', { n: post.commentCount - post.comments.length })}</span>}
         </div>
       )}
       {open && (
@@ -357,7 +358,7 @@ function PostCard({ post, onChange, onTag, onProfile }: { post: PostView; onChan
           <button className="chip on" disabled={!text.trim()} onClick={send}>{T.send}</button>
         </div>
       )}
-      {error && <p className="error" style={{ margin: '0 14px' }}>{error}</p>}
+      {error && <p className="error" style={{ margin: '0 14px' }}>{t(error)}</p>}
       <div style={{ height: 4 }} />
     </article>
   );
@@ -389,9 +390,9 @@ function StoryViewer({ groups, at, onMove, onClose }: { groups: StoryGroup[]; at
         <button className="chip" onClick={onClose}>✕</button>
       </div>
       <div className="story-photo">
-        <Photo src={s.photo} label={s.caption || `Story by ${g.author.name}`} />
-        <button className="tap left" aria-label="Previous" onClick={prev} />
-        <button className="tap right" aria-label="Next" onClick={next} />
+        <Photo src={s.photo} label={s.caption || t('Story by {name}', { name: g.author.name })} />
+        <button className="tap left" aria-label={t('Previous')} onClick={prev} />
+        <button className="tap right" aria-label={t('Next')} onClick={next} />
       </div>
       {s.caption && <p style={{ padding: '12px 16px', margin: 0 }}>{s.caption}</p>}
     </div>
@@ -486,7 +487,7 @@ function Composer({ me, story, onClose, onDone }: { me: SocialMe; story?: boolea
             <span className="small muted">{T.topic}</span>
             <div className="seg">
               {(Object.keys(CATEGORY_LABEL) as PostCategory[]).map((c) => (
-                <button key={c} className={`chip ${category === c ? 'on' : ''}`} onClick={() => setCategory(c)}>{CATEGORY_LABEL[c]}</button>
+                <button key={c} className={`chip ${category === c ? 'on' : ''}`} onClick={() => setCategory(c)}>{t(CATEGORY_LABEL[c])}</button>
               ))}
             </div>
             {category === 'prices' && (
@@ -498,7 +499,7 @@ function Composer({ me, story, onClose, onDone }: { me: SocialMe; story?: boolea
             )}
           </>
         )}
-        {error && <div className="error" role="alert">{error}</div>}
+        {error && <div className="error" role="alert">{t(error)}</div>}
         <button className="btn" disabled={busy || !ok} onClick={submit}>{busy ? T.posting : asStory ? T.share : T.post}</button>
       </div>
     </div>
@@ -515,7 +516,7 @@ function ProfileSheet({ handle, onClose, onChange }: { handle: string; onClose: 
     <div className="sheet" role="dialog" aria-label={`@${handle}`}>
       <div className="sheet-body stack" style={{ gap: 12 }}>
         <div className="between"><span /><button className="chip" onClick={onClose}>✕</button></div>
-        {p.error && <p className="error">{p.error}</p>}
+        {p.error && <p className="error">{t(p.error)}</p>}
         {v && (
           <>
             <ProfileHead a={v.profile} bio={v.profile.bio} followers={v.followers} following={v.following} verifiedBy={v.profile.verifiedBy} />
@@ -611,7 +612,7 @@ function MeView({ me, onChange, open }: { me: SocialMe; onChange: () => void; op
           <div className="row"><button className="btn" onClick={create}>{T.create}</button><button className="btn quiet" onClick={() => setCreating(false)}>✕</button></div>
         </div>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <p className="error" role="alert">{t(error)}</p>}
     </>
   );
 }
@@ -627,22 +628,22 @@ function Bonus({ me, onClaimed }: { me: SocialMe; onClaimed: () => void }) {
       {me.bonus.map((b) => <BonusCard key={b.accountId} b={b} min={r.minClaimPoints} onClaimed={onClaimed} />)}
       <div className="card stack small" style={{ gap: 6, lineHeight: 1.5 }}>
         <strong>{T.howEarn}</strong>
-        <span>• A post earns <b>{r.post} pts</b> (MWK {mwk(r.post)}) once <b>{r.confirmations}</b> different people like or comment on it. A photo adds {r.photo} pts.</span>
-        <span>• Farming, market price and job posts add <b>{r.dataPost} pts</b>: they help the country and companies understand Malawi.</span>
-        <span>• Each like from another member adds {r.like} pt, each real comment {r.comment} pts.</span>
-        <span>• 1 point = MWK {mwk(1)}. Claim from {r.minClaimPoints} pts straight into your MobiPeya wallet.</span>
+        <span>• {t('A post earns {pts} pts (MWK {mwk}) once {n} different people like or comment on it. A photo adds {photo} pts.', { pts: r.post, mwk: mwk(r.post), n: r.confirmations, photo: r.photo })}</span>
+        <span>• {t('Farming, market price and job posts add {pts} pts: they help the country and companies understand Malawi.', { pts: r.dataPost })}</span>
+        <span>• {t('Each like from another member adds {like} pt, each real comment {comment} pts.', { like: r.like, comment: r.comment })}</span>
+        <span>• {t('1 point = MWK {mwk}. Claim from {n} pts straight into your MobiPeya wallet.', { mwk: mwk(1), n: r.minClaimPoints })}</span>
       </div>
       <div className="card stack small" style={{ gap: 6, lineHeight: 1.5 }}>
         <strong>{T.fairPlay}</strong>
-        <span>• Your own likes, and likes on your own business page, never count.</span>
-        <span>• Likes and comments count only from Malawian members who joined at least {r.engagerMinAgeHours} hours ago.</span>
-        <span>• One person can add to your bonus at most {r.pairDailyLimit} times a day.</span>
-        <span>• Up to {r.maxRewardedPostsPerDay} posts a day earn the post bonus. Copies of earlier posts earn nothing.</span>
-        <span>• Daily cap {r.dailyCap.person} pts for people and {r.dailyCap.business} for businesses; monthly cap {r.monthlyCap.person} and {r.monthlyCap.business}.</span>
-        <span>• Posts reported by {r.holdAfterReports} people are held for review and their unclaimed points are frozen.</span>
+        <span>• {t('Your own likes, and likes on your own business page, never count.')}</span>
+        <span>• {t('Likes and comments count only from Malawian members who joined at least {n} hours ago.', { n: r.engagerMinAgeHours })}</span>
+        <span>• {t('One person can add to your bonus at most {n} times a day.', { n: r.pairDailyLimit })}</span>
+        <span>• {t('Up to {n} posts a day earn the post bonus. Copies of earlier posts earn nothing.', { n: r.maxRewardedPostsPerDay })}</span>
+        <span>• {t('Daily cap {a} pts for people and {b} for businesses; monthly cap {c} and {d}.', { a: r.dailyCap.person, b: r.dailyCap.business, c: r.monthlyCap.person, d: r.monthlyCap.business })}</span>
+        <span>• {t('Posts reported by {n} people are held for review and their unclaimed points are frozen.', { n: r.holdAfterReports })}</span>
       </div>
       <div className="between small muted"><span>{T.pool}</span><span className="num">MWK {formatMoney(me.pool.remaining)}</span></div>
-      <p className="muted small" style={{ margin: 0 }}>{me.pool.sponsor}. {T.concept}</p>
+      <p className="muted small" style={{ margin: 0 }}>{t(me.pool.sponsor)}. {T.concept}</p>
     </>
   );
 }
@@ -670,7 +671,7 @@ function BonusCard({ b, min, onClaimed }: { b: BonusSummary; min: number; onClai
     <section className="hero" style={{ gap: 10 }}>
       <div className="between small" style={{ color: '#a9c9bf' }}><span>@{b.handle}</span><span>{T.available}</span></div>
       <div className="between">
-        <div className="balance">{b.available} <span style={{ fontSize: 16 }}>pts</span></div>
+        <div className="balance">{b.available} <span style={{ fontSize: 16 }}>{t('pts')}</span></div>
         <span className="num" style={{ fontSize: 18 }}>MWK {formatMoney(b.availableAmount)}</span>
       </div>
       <Meter label={T.today} value={b.earnedToday} max={b.dailyCap} />
@@ -678,13 +679,13 @@ function BonusCard({ b, min, onClaimed }: { b: BonusSummary; min: number; onClai
       <button className="btn" disabled={busy || !b.canClaim} onClick={claim}>{busy ? T.claiming : T.claim}</button>
       {!b.canClaim && <span className="small muted">{T.claimMin(min)}</span>}
       {msg && <span className="small up" role="status">{msg}</span>}
-      {error && <span className="error">{error}</span>}
+      {error && <span className="error">{t(error)}</span>}
       {b.events.length > 0 && (
         <details>
           <summary className="small">{T.recent}</summary>
           <div className="stack" style={{ gap: 4, marginTop: 8 }}>
             {b.events.slice(0, 12).map((e) => (
-              <div key={e.id} className="between small"><span className={e.void ? 'muted' : ''} style={{ textDecoration: e.void ? 'line-through' : undefined }}>{e.reason}</span><span className="up num">+{e.points}</span></div>
+              <div key={e.id} className="between small"><span className={e.void ? 'muted' : ''} style={{ textDecoration: e.void ? 'line-through' : undefined }}>{t(e.reason)}</span><span className="up num">+{e.points}</span></div>
             ))}
           </div>
         </details>
@@ -706,7 +707,7 @@ function Meter({ label, value, max }: { label: string; value: number; max: numbe
 
 function PulseView() {
   const p = useLoad(() => social.pulse(), []);
-  if (p.error) return <p className="error">{p.error}</p>;
+  if (p.error) return <p className="error">{t(p.error)}</p>;
   const d = p.data;
   if (!d) return <p className="muted">…</p>;
   const maxD = Math.max(1, ...d.districts.map((x) => x.posts));
@@ -725,7 +726,7 @@ function PulseView() {
       </div>
       <div className="card stack" style={{ gap: 8 }}>
         <strong>{T.pulseTopics}</strong>
-        {d.categories.map((x) => <Bar key={x.category} label={CATEGORY_LABEL[x.category]} value={x.posts} max={maxC} />)}
+        {d.categories.map((x) => <Bar key={x.category} label={t(CATEGORY_LABEL[x.category])} value={x.posts} max={maxC} />)}
       </div>
       {d.tags.length > 0 && (
         <div className="card stack" style={{ gap: 8 }}>
@@ -744,7 +745,7 @@ function PulseView() {
           ))}
         </div>
       )}
-      <p className="muted small" style={{ margin: 0 }}>{d.note}</p>
+      <p className="muted small" style={{ margin: 0 }}>{t(d.note)}</p>
     </>
   );
 }
@@ -777,7 +778,7 @@ export function SocialCard({ onOpen }: { onOpen: () => void }) {
 
 function Badge({ a }: { a: AuthorView }) {
   if (!a.verified) return null;
-  return <span className={`mw-badge ${a.kind === 'business' ? 'biz' : ''}`} title={a.kind === 'business' ? 'Verified .mw business' : 'Verified Malawian number'}>.mw</span>;
+  return <span className={`mw-badge ${a.kind === 'business' ? 'biz' : ''}`} title={a.kind === 'business' ? t('Verified .mw business') : t('Verified Malawian number')}>.mw</span>;
 }
 
 function withTags(text: string, onTag?: (t: string) => void) {

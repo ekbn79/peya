@@ -105,6 +105,9 @@ select.input { appearance: none; }
 .qty button { width: 30px; height: 30px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel-2); }
 tr.sel td { background: #0f201d; }
 .alert-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.lang-switch { gap: 4px; flex-wrap: nowrap; }
+.lang-switch .chip { cursor: pointer; }
+.lang-corner { display: flex; justify-content: flex-end; padding: 14px 18px 0; }
 
 /* Ticheze Malawi */
 .tcz-logo { width: 40px; height: 40px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 800; font-size: 24px; color: #0b1016; background: linear-gradient(135deg, #f5b544 0%, #ff7a7a 50%, #2dd4a7 100%); flex: none; }

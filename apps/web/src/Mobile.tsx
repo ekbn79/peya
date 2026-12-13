@@ -19,6 +19,8 @@ import { client, DEFAULT_LOCATION, newKey, type ReadQr } from './api';
 import { Icon, QrImage, Sparkline, useLoad, type IconName } from './ui';
 import { DriverMode, OrderDelivery, RideBooking } from './Mobility';
 import { Motoring, MotoringCard } from './Motoring';
+import { LangSwitch } from './i18n/LangSwitch';
+import { t } from './i18n';
 import { Social, SocialCard } from './Social';
 
 type Screen =
@@ -57,7 +59,7 @@ export function Mobile({ start = 'home' }: { start?: 'home' | 'social' } = {}) {
 
   return (
     <div className="phone">
-      {client.mode === 'demo' && <div className="banner">Demo mode: sample data, runs in your browser. Crypto is on a test network.</div>}
+      {client.mode === 'demo' && <div className="banner">{t('Demo mode: sample data, runs in your browser. Crypto is on a test network.')}</div>}
       {screen.name === 'home' && <Home wallet={wallet} go={go} />}
       {screen.name === 'rates' && <Rates />}
       {screen.name === 'scan' && <Scan go={go} />}
@@ -97,18 +99,19 @@ function SignIn({ onDone }: { onDone: (w: WalletView) => void }) {
   };
   return (
     <div className="phone">
+      <div className="lang-corner"><LangSwitch /></div>
       <form className="screen" onSubmit={submit} style={{ justifyContent: 'center' }}>
         <div className="stack" style={{ alignItems: 'center', gap: 14 }}>
           <img src={`${import.meta.env.BASE_URL}icon.svg`} width={72} height={72} alt="" />
           <h1>MobiPeya</h1>
-          <p className="muted" style={{ margin: 0, textAlign: 'center' }}>Pay by QR, see every fee first, track today's rates and hold crypto on a test network.</p>
+          <p className="muted" style={{ margin: 0, textAlign: 'center' }}>{t("Pay by QR, see every fee first, track today's rates and hold crypto on a test network.")}</p>
         </div>
-        <label className="field">Phone number<input className="input" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-        <label className="field">PIN<input className="input" type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} /></label>
-        {error && <div className="error" role="alert">{error}</div>}
-        <button className="btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        {client.mode === 'demo' && <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>Demo users: 0991234567, 0881234567 or 0997654321, PIN 1234.</p>}
-        <a href="#/dashboard" className="small" style={{ textAlign: 'center' }}>Merchant dashboard ›</a>
+        <label className="field">{t('Phone number')}<input className="input" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+        <label className="field">{t('PIN')}<input className="input" type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} /></label>
+        {error && <div className="error" role="alert">{t(error)}</div>}
+        <button className="btn" disabled={busy}>{busy ? t('Signing in…') : t('Sign in')}</button>
+        {client.mode === 'demo' && <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>{t('Demo users: 0991234567, 0881234567 or 0997654321, PIN 1234.')}</p>}
+        <a href="#/dashboard" className="small" style={{ textAlign: 'center' }}>{t('Merchant dashboard')} ›</a>
       </form>
     </div>
   );
@@ -123,7 +126,7 @@ function Home({ wallet, go }: { wallet: WalletView; go: Go }) {
   const home = wallet.balances.find((b) => b.asset === wallet.homeCurrency)!;
   const crypto = wallet.balances.filter((b) => b.asset !== wallet.homeCurrency);
   const usd = rates.data?.rates.find((r) => r.code === 'USD');
-  const t = tariff.data;
+  const tf = tariff.data;
 
   return (
     <div className="screen">
@@ -131,17 +134,17 @@ function Home({ wallet, go }: { wallet: WalletView; go: Go }) {
         <div className="row">
           <div className="avatar" style={{ width: 40, height: 40, color: 'var(--accent)', background: '#18303a' }}>{initials(wallet.user.name)}</div>
           <div className="stack" style={{ gap: 0 }}>
-            <span className="muted small">Welcome back</span>
+            <span className="muted small">{t('Welcome back')}</span>
             <strong>{wallet.user.name}</strong>
           </div>
         </div>
-        <span className="chip"><Icon name="pin" size={14} color="var(--accent)" />{DEFAULT_LOCATION.label}</span>
+        <div className="row" style={{ gap: 6 }}><LangSwitch compact /><span className="chip"><Icon name="pin" size={14} color="var(--accent)" />{DEFAULT_LOCATION.label}</span></div>
       </div>
 
-      <section className="hero" aria-label="Balance">
+      <section className="hero" aria-label={t('Balance')}>
         <div className="between">
-          <span className="small" style={{ color: '#a9c9bf' }}>Wallet balance · {wallet.homeCurrency}</span>
-          <button className="chip" onClick={() => setHide(!hide)}>{hide ? 'Show' : 'Hide'}</button>
+          <span className="small" style={{ color: '#a9c9bf' }}>{t('Wallet balance')} · {wallet.homeCurrency}</span>
+          <button className="chip" onClick={() => setHide(!hide)}>{hide ? t('Show') : t('Hide')}</button>
         </div>
         <div className="balance">{hide ? '•••••••' : formatMoney(home.balance)}</div>
         <div className="row small" style={{ flexWrap: 'wrap', gap: 8 }}>
@@ -151,33 +154,33 @@ function Home({ wallet, go }: { wallet: WalletView; go: Go }) {
       </section>
 
       <div className="actions">
-        <Action icon="scan" label="Scan" onClick={() => go({ name: 'scan' })} />
-        <Action icon="send" label="Send" onClick={() => go({ name: 'send' })} />
-        <Action icon="qr" label="Receive" onClick={() => go({ name: 'receive' })} />
-        <Action icon="crypto" label="Crypto" onClick={() => go({ name: 'crypto' })} />
+        <Action icon="scan" label={t('Scan')} onClick={() => go({ name: 'scan' })} />
+        <Action icon="send" label={t('Send')} onClick={() => go({ name: 'send' })} />
+        <Action icon="qr" label={t('Receive')} onClick={() => go({ name: 'receive' })} />
+        <Action icon="crypto" label={t('Crypto')} onClick={() => go({ name: 'crypto' })} />
       </div>
-      <div className="actions" aria-label="Rides and delivery">
-        <Action icon="car" label="Ride" onClick={() => go({ name: 'ride' })} />
-        <Action icon="box" label="Deliver" onClick={() => go({ name: 'deliver' })} />
-        <Action icon="bag" label="Order" onClick={() => go({ name: 'order' })} />
-        <Action icon="wheel" label="Drive" onClick={() => go({ name: 'driver' })} />
+      <div className="actions" aria-label={t('Rides and delivery')}>
+        <Action icon="car" label={t('Ride')} onClick={() => go({ name: 'ride' })} />
+        <Action icon="box" label={t('Deliver')} onClick={() => go({ name: 'deliver' })} />
+        <Action icon="bag" label={t('Order')} onClick={() => go({ name: 'order' })} />
+        <Action icon="wheel" label={t('Drive')} onClick={() => go({ name: 'driver' })} />
       </div>
 
       <SocialCard onOpen={() => go({ name: 'social' })} />
       <MotoringCard onOpen={() => go({ name: 'motoring' })} />
 
-      {t && (
+      {tf && (
         <div className="notice">
-          <b>Charges, shown before you pay.</b> Merchant QR pay: free to you. Same network send: free. Other network: {formatMoney(t.crossNetwork.flat ?? 0)} {t.currency}. Cash out: {(t.sender.cash_out.bps ?? 0) / 100}% (min {formatMoney(t.sender.cash_out.min ?? 0)}). Pull from a linked wallet: {(t.funding.airtel.bps ?? 0) / 100}%.
+          <b>{t('Charges, shown before you pay.')}</b> {t('Merchant QR pay: free to you. Same network send: free. Other network: {cross}. Cash out: {pct}% (min {min}). Pull from a linked wallet: {pull}%.', { cross: `${formatMoney(tf.crossNetwork.flat ?? 0)} ${tf.currency}`, pct: (tf.sender.cash_out.bps ?? 0) / 100, min: formatMoney(tf.sender.cash_out.min ?? 0), pull: (tf.funding.airtel.bps ?? 0) / 100 })}
         </div>
       )}
 
       <section className="stack">
-        <div className="between"><h2>Forex today</h2><button className="link" onClick={() => go({ name: 'rates' })}>See all</button></div>
+        <div className="between"><h2>{t('Forex today')}</h2><button className="link" onClick={() => go({ name: 'rates' })}>{t('See all')}</button></div>
         {rates.data?.rates.slice(0, 3).map((r) => (
           <div className="list-item" key={r.code}>
             <div className="avatar">{r.code}</div>
-            <div className="stack" style={{ gap: 0, flex: 1 }}><strong>{r.code} / {rates.data!.base}</strong><span className="muted small">Mid rate</span></div>
+            <div className="stack" style={{ gap: 0, flex: 1 }}><strong>{r.code} / {rates.data!.base}</strong><span className="muted small">{t('Mid rate')}</span></div>
             <Sparkline values={r.history} />
             <div className="stack" style={{ gap: 0, alignItems: 'flex-end', minWidth: 76 }}>
               <strong className="num">{r.mid.toFixed(2)}</strong>
@@ -188,23 +191,23 @@ function Home({ wallet, go }: { wallet: WalletView; go: Go }) {
       </section>
 
       <section className="stack">
-        <div className="between"><h2>Shop local online</h2><button className="link" onClick={() => go({ name: 'shop' })}>Near me</button></div>
+        <div className="between"><h2>{t('Shop local online')}</h2><button className="link" onClick={() => go({ name: 'shop' })}>{t('Near me')}</button></div>
         <div className="hscroll">
           {shops.data?.map((s) => (
             <a key={s.id} className="tile" href={s.url} target="_blank" rel="noopener noreferrer">
               <strong style={{ fontSize: 13 }}>{s.name}</strong>
-              <span className="muted small">{s.category}</span>
+              <span className="muted small">{t(s.category)}</span>
             </a>
           ))}
         </div>
       </section>
 
       <section className="stack">
-        <h2>Recent activity</h2>
-        {txns.data?.length === 0 && <span className="muted small">No payments yet.</span>}
+        <h2>{t('Recent activity')}</h2>
+        {txns.data?.length === 0 && <span className="muted small">{t('No payments yet.')}</span>}
         {txns.data?.slice(0, 6).map((tx) => <TxnRow key={tx.id} txn={tx} me={wallet.user.id} />)}
       </section>
-      <a href="#/dashboard" className="small" style={{ textAlign: 'center' }}>Open the merchant dashboard ›</a>
+      <a href="#/dashboard" className="small" style={{ textAlign: 'center' }}>{t('Open the merchant dashboard')} ›</a>
     </div>
   );
 }
@@ -222,10 +225,10 @@ function TxnRow({ txn, me }: { txn: Txn; me: string }) {
   const out = txn.from.id === me;
   const other = out ? txn.to.name : txn.from.name;
   const label: Record<Txn['kind'], string> = {
-    merchant_payment: 'QR payment', p2p: out ? 'Sent' : 'Received', cash_out: 'Cash out', cash_in: 'Cash in',
-    crypto_send: 'Crypto sent', crypto_receive: 'Crypto received', crypto_buy: 'Bought crypto', crypto_sell: 'Sold crypto', settlement: 'Settlement',
-    ride_payment: txn.reference.startsWith('DLV') ? 'Delivery' : 'Ride', ride_payout: 'Trip earnings', ride_refund: 'Refund', fleet_billing: 'Fleet plan', shop_order: 'Shop order', shop_refund: 'Order refund',
-    bill_payment: 'Bill payment', claim_payout: 'Insurance claim paid', social_bonus: 'Ticheze bonus',
+    merchant_payment: t('QR payment'), p2p: out ? t('Sent') : t('Received'), cash_out: t('Cash out'), cash_in: t('Cash in'),
+    crypto_send: t('Crypto sent'), crypto_receive: t('Crypto received'), crypto_buy: t('Bought crypto'), crypto_sell: t('Sold crypto'), settlement: t('Settlement'),
+    ride_payment: txn.reference.startsWith('DLV') ? t('Delivery') : t('Ride'), ride_payout: t('Trip earnings'), ride_refund: t('Refund'), fleet_billing: t('Fleet plan'), shop_order: t('Shop order'), shop_refund: t('Order refund'),
+    bill_payment: t('Bill payment'), claim_payout: t('Insurance claim paid'), social_bonus: t('Ticheze bonus'),
   };
   const credit = txn.kind === 'crypto_buy' ? true : txn.kind === 'crypto_sell' ? false : !out;
   return (
@@ -236,7 +239,7 @@ function TxnRow({ txn, me }: { txn: Txn; me: string }) {
       </div>
       <div className="stack" style={{ gap: 2, alignItems: 'flex-end' }}>
         <strong className={credit ? 'up' : ''}>{credit ? '+' : '-'} {formatAsset(txn.amount, txn.asset)}</strong>
-        {out && <span className="muted small">{txn.senderFee > 0 ? `Fee ${formatAsset(txn.senderFee, feeAsset(txn))}` : 'No fee'}</span>}
+        {out && <span className="muted small">{txn.senderFee > 0 ? t('Fee {amount}', { amount: formatAsset(txn.senderFee, feeAsset(txn)) }) : t('No fee')}</span>}
       </div>
     </div>
   );
@@ -256,21 +259,21 @@ function Rates() {
   return (
     <div className="screen">
       <div className="stack" style={{ gap: 4 }}>
-        <h1>Forex today</h1>
-        {sheet && <span className="muted small">{sheet.base} per unit · {new Date(sheet.asOf).toLocaleString()} · {sheet.indicative ? 'indicative' : 'firm'}</span>}
+        <h1>{t('Forex today')}</h1>
+        {sheet && <span className="muted small">{t('{base} per unit', { base: sheet.base })} · {new Date(sheet.asOf).toLocaleString()} · {sheet.indicative ? t('indicative') : t('firm')}</span>}
       </div>
       <div className="card stack">
-        <span className="muted small">Converter</span>
+        <span className="muted small">{t('Converter')}</span>
         <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
           {sheet?.rates.map((x) => <button key={x.code} className={`chip ${x.code === code ? 'on' : ''}`} onClick={() => setCode(x.code)}>{x.code}</button>)}
         </div>
-        <label className="field">Amount in {code}<input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+        <label className="field">{t('Amount in {code}', { code })}<input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
         {r && Number.isFinite(n) && (
-          <div className="between"><span className="muted">You pay</span><strong className="num up" style={{ fontSize: 22 }}>{sheet!.base} {formatMoney(Math.round(n * r.sell * 100))}</strong></div>
+          <div className="between"><span className="muted">{t('You pay')}</span><strong className="num up" style={{ fontSize: 22 }}>{sheet!.base} {formatMoney(Math.round(n * r.sell * 100))}</strong></div>
         )}
-        <span className="muted small">At our sell rate. A licensed dealer confirms the final rate before any cross-border send.</span>
+        <span className="muted small">{t('At our sell rate. A licensed dealer confirms the final rate before any cross-border send.')}</span>
       </div>
-      <div className="between muted small" style={{ padding: '0 12px' }}><span style={{ flex: 1.3 }}>Currency</span><span style={{ flex: 1, textAlign: 'right' }}>We buy</span><span style={{ flex: 1, textAlign: 'right' }}>We sell</span></div>
+      <div className="between muted small" style={{ padding: '0 12px' }}><span style={{ flex: 1.3 }}>{t('Currency')}</span><span style={{ flex: 1, textAlign: 'right' }}>{t('We buy')}</span><span style={{ flex: 1, textAlign: 'right' }}>{t('We sell')}</span></div>
       {sheet?.rates.map((x) => (
         <div className="list-item" key={x.code} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
           <div className="between">
@@ -281,7 +284,7 @@ function Rates() {
           <Sparkline values={x.history} width={360} height={28} />
         </div>
       ))}
-      {sheet && <span className="muted small">{sheet.source}</span>}
+      {sheet && <span className="muted small">{t(sheet.source)}</span>}
     </div>
   );
 }
@@ -352,26 +355,26 @@ function Scan({ go }: { go: Go }) {
 
   return (
     <div className="screen">
-      <h1>Scan to pay</h1>
+      <h1>{t('Scan to pay')}</h1>
       <div className="viewfinder">
         {camera === 'on' ? (
-          <video ref={video} muted playsInline aria-label="Camera view" />
+          <video ref={video} muted playsInline aria-label={t('Camera view')} />
         ) : (
           <div className="stack" style={{ alignItems: 'center', padding: 20, textAlign: 'center' }}>
             <Icon name="scan" size={64} color="var(--accent)" width={1.5} />
-            {camera === 'unsupported' && <span className="muted small">This browser has no camera access. Paste the code or use a sample below.</span>}
-            {camera === 'denied' && <span className="muted small">Camera access was blocked. Allow it in your browser settings, or paste the code.</span>}
-            {camera === 'off' && <button className="btn" style={{ width: 200 }} onClick={startCamera}>Open camera</button>}
+            {camera === 'unsupported' && <span className="muted small">{t('This browser has no camera access. Paste the code or use a sample below.')}</span>}
+            {camera === 'denied' && <span className="muted small">{t('Camera access was blocked. Allow it in your browser settings, or paste the code.')}</span>}
+            {camera === 'off' && <button className="btn" style={{ width: 200 }} onClick={startCamera}>{t('Open camera')}</button>}
           </div>
         )}
       </div>
-      <label className="field">Or paste a QR payload<textarea className="input" value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="000201010211…" /></label>
-      <button className="btn quiet" disabled={!pasted.trim()} onClick={() => go({ name: 'pay', payload: pasted.trim() })}>Continue with pasted code</button>
+      <label className="field">{t('Or paste a QR payload')}<textarea className="input" value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="000201010211…" /></label>
+      <button className="btn quiet" disabled={!pasted.trim()} onClick={() => go({ name: 'pay', payload: pasted.trim() })}>{t('Continue with pasted code')}</button>
       <section className="stack">
-        <h2>Sample codes</h2>
+        <h2>{t('Sample codes')}</h2>
         {SAMPLE_QRS.map((s) => (
           <button key={s.label} className="source" onClick={() => go({ name: 'pay', payload: s.payload })}>
-            <span>{s.label}</span><span className="up">›</span>
+            <span>{t(s.label)}</span><span className="up">›</span>
           </button>
         ))}
       </section>
@@ -411,13 +414,13 @@ function parseAmount(text: string): number | undefined {
 function Breakdown({ q, receiverLabel }: { q: Quote; receiverLabel: string }) {
   return (
     <div className="breakdown">
-      <div className="between"><span className="muted">Amount</span><span>{formatMoney(q.amount, q.currency)}</span></div>
+      <div className="between"><span className="muted">{t('Amount')}</span><span>{formatMoney(q.amount, q.currency)}</span></div>
       {q.lines.filter((l) => l.payer === 'sender').map((l) => (
-        <div className="between" key={l.label}><span className="muted">{l.label}</span><span style={{ color: 'var(--amber)' }}>{formatMoney(l.amount, q.currency)}</span></div>
+        <div className="between" key={l.label}><span className="muted">{t(l.label)}</span><span style={{ color: 'var(--amber)' }}>{formatMoney(l.amount, q.currency)}</span></div>
       ))}
-      {q.senderFee === 0 && <div className="between"><span className="muted">Charge</span><span className="up">No charge</span></div>}
-      <div className="between total"><span>Total you pay</span><span>{formatMoney(q.totalDebit, q.currency)}</span></div>
-      <div className="between small"><span className="muted">{receiverLabel} receives</span><span className="muted">{formatMoney(q.netCredit, q.currency)}</span></div>
+      {q.senderFee === 0 && <div className="between"><span className="muted">{t('Charge')}</span><span className="up">{t('No charge')}</span></div>}
+      <div className="between total"><span>{t('Total you pay')}</span><span>{formatMoney(q.totalDebit, q.currency)}</span></div>
+      <div className="between small"><span className="muted">{t('{name} receives', { name: receiverLabel })}</span><span className="muted">{formatMoney(q.netCredit, q.currency)}</span></div>
     </div>
   );
 }
@@ -425,12 +428,12 @@ function Breakdown({ q, receiverLabel }: { q: Quote; receiverLabel: string }) {
 function SourcePicker({ wallet, value, onChange }: { wallet: WalletView; value: FundingSource; onChange: (s: FundingSource) => void }) {
   const home = wallet.balances.find((b) => b.asset === wallet.homeCurrency)!;
   return (
-    <div className="stack" role="radiogroup" aria-label="Pay from">
-      <span className="muted small">Pay from</span>
+    <div className="stack" role="radiogroup" aria-label={t('Pay from')}>
+      <span className="muted small">{t('Pay from')}</span>
       {sourcesFor(wallet).map((s) => (
         <button key={s} role="radio" aria-checked={s === value} className={`source ${s === value ? 'on' : ''}`} onClick={() => onChange(s)}>
-          <span>{s === 'wallet' ? 'MobiPeya wallet' : `${fundingLabel(s)} (linked)`}</span>
-          <span className="muted small">{s === 'wallet' ? formatMoney(home.balance, wallet.homeCurrency) : 'charge applies'}</span>
+          <span>{s === 'wallet' ? t('MobiPeya wallet') : t('{name} (linked)', { name: t(fundingLabel(s)) })}</span>
+          <span className="muted small">{s === 'wallet' ? formatMoney(home.balance, wallet.homeCurrency) : t('charge applies')}</span>
         </button>
       ))}
     </div>
@@ -468,36 +471,36 @@ function Pay({ payload, wallet, go, onDone }: { payload: string; wallet: WalletV
   if (error && !qr) {
     return (
       <div className="screen">
-        <button className="back" onClick={() => go({ name: 'scan' })}>‹ Back</button>
-        <h1>Can't use this code</h1>
-        <p className="error">{error}</p>
+        <button className="back" onClick={() => go({ name: 'scan' })}>‹ {t('Back')}</button>
+        <h1>{t("Can't use this code")}</h1>
+        <p className="error">{t(error)}</p>
       </div>
     );
   }
-  if (!qr) return <div className="screen"><span className="muted">Reading code…</span></div>;
-  const what = qr.accountType === 'merchant' ? 'Paying' : qr.accountType === 'agent' ? 'Cash out at' : 'Sending to';
+  if (!qr) return <div className="screen"><span className="muted">{t('Reading code…')}</span></div>;
+  const what = qr.accountType === 'merchant' ? t('Paying {name}', { name: qr.name }) : qr.accountType === 'agent' ? t('Cash out at {name}', { name: qr.name }) : t('Sending to {name}', { name: qr.name });
   return (
     <div className="screen">
-      <button className="back" onClick={() => go({ name: 'scan' })}>‹ Back</button>
-      <h1>Confirm payment</h1>
+      <button className="back" onClick={() => go({ name: 'scan' })}>‹ {t('Back')}</button>
+      <h1>{t('Confirm payment')}</h1>
       <div className="card row">
         <div className="avatar" style={{ background: 'var(--amber)', color: '#0b1016', width: 42, height: 42 }}>{initials(qr.name)}</div>
         <div className="stack" style={{ gap: 0 }}>
-          <span className="small up">QR checked · {qr.accountType}</span>
-          <strong>{what} {qr.name}</strong>
-          <span className="muted small">{qr.city}{qr.reference ? ` · Ref ${qr.reference}` : ''}</span>
+          <span className="small up">{t('QR checked')} · {t(qr.accountType)}</span>
+          <strong>{what}</strong>
+          <span className="muted small">{qr.city}{qr.reference ? ` · ${t('Ref {ref}', { ref: qr.reference })}` : ''}</span>
         </div>
       </div>
       {qr.dynamic ? (
-        <div className="stack" style={{ alignItems: 'center', gap: 2 }}><span className="muted small">Amount set by the QR</span><span className="balance">{formatMoney(qr.amount!, qr.currency)}</span></div>
+        <div className="stack" style={{ alignItems: 'center', gap: 2 }}><span className="muted small">{t('Amount set by the QR')}</span><span className="balance">{formatMoney(qr.amount!, qr.currency)}</span></div>
       ) : (
-        <label className="field">Amount ({qr.currency})<input className="input num" inputMode="decimal" placeholder="0.00" value={amountText} onChange={(e) => setAmountText(e.target.value)} autoFocus /></label>
+        <label className="field">{t('Amount')} ({qr.currency})<input className="input num" inputMode="decimal" placeholder="0.00" value={amountText} onChange={(e) => setAmountText(e.target.value)} autoFocus /></label>
       )}
       {qr.accountType !== 'agent' && <SourcePicker wallet={wallet} value={source} onChange={setSource} />}
       {quote && <Breakdown q={quote} receiverLabel={qr.name} />}
-      {quoteError && <div className="error">{quoteError}</div>}
-      {error && <div className="error" role="alert">{error}</div>}
-      <button className="btn" disabled={!quote || busy} onClick={pay}>{busy ? 'Paying…' : quote ? `Pay ${formatMoney(quote.totalDebit, quote.currency)}` : 'Enter an amount'}</button>
+      {quoteError && <div className="error">{t(quoteError)}</div>}
+      {error && <div className="error" role="alert">{t(error)}</div>}
+      <button className="btn" disabled={!quote || busy} onClick={pay}>{busy ? t('Paying…') : quote ? t('Pay {amount}', { amount: formatMoney(quote.totalDebit, quote.currency) }) : t('Enter an amount')}</button>
     </div>
   );
 }
@@ -538,15 +541,15 @@ function Send({ wallet, go, onDone }: { wallet: WalletView; go: Go; onDone: (t: 
   };
   return (
     <div className="screen">
-      <button className="back" onClick={() => go({ name: 'home' })}>‹ Back</button>
-      <h1>Send money</h1>
-      <label className="field">To phone number<input className="input" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-      {net && <span className="muted small">{net === wallet.user.network ? 'Same network: no send charge' : `Other network (${net === 'tnm' ? 'TNM' : 'Airtel'}): cross-network charge applies`}</span>}
-      <label className="field">Amount ({wallet.homeCurrency})<input className="input num" inputMode="decimal" placeholder="0.00" value={amountText} onChange={(e) => setAmountText(e.target.value)} /></label>
+      <button className="back" onClick={() => go({ name: 'home' })}>‹ {t('Back')}</button>
+      <h1>{t('Send money')}</h1>
+      <label className="field">{t('To phone number')}<input className="input" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+      {net && <span className="muted small">{net === wallet.user.network ? t('Same network: no send charge') : t('Other network ({net}): cross-network charge applies', { net: net === 'tnm' ? 'TNM' : 'Airtel' })}</span>}
+      <label className="field">{t('Amount')} ({wallet.homeCurrency})<input className="input num" inputMode="decimal" placeholder="0.00" value={amountText} onChange={(e) => setAmountText(e.target.value)} /></label>
       <SourcePicker wallet={wallet} value={source} onChange={setSource} />
-      {quote && <Breakdown q={quote} receiverLabel="Recipient" />}
-      {error && <div className="error" role="alert">{error}</div>}
-      <button className="btn" disabled={!quote || busy} onClick={send}>{busy ? 'Sending…' : quote ? `Send ${formatMoney(quote.totalDebit, quote.currency)}` : 'Enter an amount'}</button>
+      {quote && <Breakdown q={quote} receiverLabel={t('Recipient')} />}
+      {error && <div className="error" role="alert">{t(error)}</div>}
+      <button className="btn" disabled={!quote || busy} onClick={send}>{busy ? t('Sending…') : quote ? t('Send {amount}', { amount: formatMoney(quote.totalDebit, quote.currency) }) : t('Enter an amount')}</button>
     </div>
   );
 }
@@ -558,21 +561,21 @@ function Receipt({ txn, me, go }: { txn: Txn; me: string; go: Go }) {
       <div style={{ width: 88, height: 88, borderRadius: '50%', background: 'var(--accent-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Icon name="check" size={44} color="var(--accent)" width={2.5} />
       </div>
-      <h1>Done</h1>
+      <h1>{t('Done')}</h1>
       <div className="breakdown" style={{ width: '100%', textAlign: 'left' }}>
-        <div className="between"><span className="muted">{txn.from.id === me ? 'To' : 'From'}</span><span>{txn.from.id === me ? txn.to.name : txn.from.name}</span></div>
-        <div className="between"><span className="muted">Amount</span><span>{formatAsset(txn.amount, txn.asset)}</span></div>
+        <div className="between"><span className="muted">{txn.from.id === me ? t('To') : t('From')}</span><span>{txn.from.id === me ? txn.to.name : txn.from.name}</span></div>
+        <div className="between"><span className="muted">{t('Amount')}</span><span>{formatAsset(txn.amount, txn.asset)}</span></div>
         {txn.lines.map((l) => (
-          <div className="between" key={l.label}><span className="muted">{l.label}{l.payer === 'receiver' ? ' (paid by receiver)' : ''}</span><span>{formatAsset(l.amount, feeAsset(txn))}</span></div>
+          <div className="between" key={l.label}><span className="muted">{t(l.label)}{l.payer === 'receiver' ? ` (${t('paid by receiver')})` : ''}</span><span>{formatAsset(l.amount, feeAsset(txn))}</span></div>
         ))}
-        {txn.counter && <div className="between"><span className="muted">{txn.kind === 'crypto_buy' ? 'You paid' : 'You got'}</span><span>{formatAsset(txn.counter.amount, txn.counter.asset)}</span></div>}
-        {txn.counter && <div className="between small"><span className="muted">Price</span><span className="muted">{formatMoney(Math.round(txn.counter.rate * 100))} per {txn.asset}</span></div>}
-        {txn.source && txn.source !== 'wallet' && <div className="between small"><span className="muted">Paid from</span><span className="muted">{fundingLabel(txn.source)}</span></div>}
-        <div className="between small"><span className="muted">Reference</span><span className="muted">{txn.reference}</span></div>
-        {txn.chainTxHash && <div className="stack small" style={{ gap: 2 }}><span className="muted">Test network transaction</span><span className="mono">{txn.chainTxHash}</span></div>}
+        {txn.counter && <div className="between"><span className="muted">{txn.kind === 'crypto_buy' ? t('You paid') : t('You got')}</span><span>{formatAsset(txn.counter.amount, txn.counter.asset)}</span></div>}
+        {txn.counter && <div className="between small"><span className="muted">{t('Price')}</span><span className="muted">{t('{price} per {asset}', { price: formatMoney(Math.round(txn.counter.rate * 100)), asset: txn.asset })}</span></div>}
+        {txn.source && txn.source !== 'wallet' && <div className="between small"><span className="muted">{t('Paid from')}</span><span className="muted">{t(fundingLabel(txn.source))}</span></div>}
+        <div className="between small"><span className="muted">{t('Reference')}</span><span className="muted">{txn.reference}</span></div>
+        {txn.chainTxHash && <div className="stack small" style={{ gap: 2 }}><span className="muted">{t('Test network transaction')}</span><span className="mono">{txn.chainTxHash}</span></div>}
       </div>
-      <span className="muted small">{new Date(txn.createdAt).toLocaleString()}{isCrypto ? '' : ' · receipt also sent by SMS'}</span>
-      <button className="btn ghost" onClick={() => go({ name: 'home' })}>Back to home</button>
+      <span className="muted small">{new Date(txn.createdAt).toLocaleString()}{isCrypto ? '' : ` · ${t('receipt also sent by SMS')}`}</span>
+      <button className="btn ghost" onClick={() => go({ name: 'home' })}>{t('Back to home')}</button>
     </div>
   );
 }
@@ -587,25 +590,25 @@ function Receive({ wallet }: { wallet: WalletView }) {
     try {
       amount = amountText ? (asset === 'home' ? toMinor(amountText) : toAtomic(amountText, asset)) : undefined;
     } catch {
-      return setError('Check the amount');
+      return setError(t('Check the amount'));
     }
     setError('');
     (asset === 'home' ? client.myQr(amount) : client.cryptoRequest(asset, amount)).then(setPayload, (e: Error) => setError(e.message));
   }, [asset, amountText]);
   return (
     <div className="screen">
-      <h1>Receive</h1>
+      <h1>{t('Receive')}</h1>
       <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
         <button className={`chip ${asset === 'home' ? 'on' : ''}`} onClick={() => setAsset('home')}>{wallet.homeCurrency}</button>
         {(Object.keys(CRYPTO) as CryptoAsset[]).map((a) => <button key={a} className={`chip ${asset === a ? 'on' : ''}`} onClick={() => setAsset(a)}>{a}</button>)}
       </div>
-      {payload && <QrImage value={payload} label={`QR code to pay ${wallet.user.name}`} />}
+      {payload && <QrImage value={payload} label={t('QR code to pay {name}', { name: wallet.user.name })} />}
       <strong style={{ textAlign: 'center' }}>{wallet.user.name} · {wallet.user.phone}</strong>
       {asset !== 'home' && <span className="mono" style={{ textAlign: 'center' }}>{wallet.cryptoAddress}</span>}
-      <span className="muted small" style={{ textAlign: 'center' }}>{asset === 'home' ? 'Anyone with MobiPeya or a linked wallet can scan this to pay you. Receiving is free.' : `Send only ${asset} on ${wallet.network}. This is a test network: coins have no value.`}</span>
-      <label className="field">Request a set amount (optional)<input className="input num" inputMode="decimal" placeholder="0.00" value={amountText} onChange={(e) => setAmountText(e.target.value)} /></label>
-      {error && <div className="error">{error}</div>}
-      {payload && <button className="btn quiet" onClick={() => navigator.clipboard?.writeText(payload)}>Copy payment code</button>}
+      <span className="muted small" style={{ textAlign: 'center' }}>{asset === 'home' ? t('Anyone with MobiPeya or a linked wallet can scan this to pay you. Receiving is free.') : t('Send only {asset} on {network}. This is a test network: coins have no value.', { asset, network: wallet.network })}</span>
+      <label className="field">{t('Request a set amount (optional)')}<input className="input num" inputMode="decimal" placeholder="0.00" value={amountText} onChange={(e) => setAmountText(e.target.value)} /></label>
+      {error && <div className="error">{t(error)}</div>}
+      {payload && <button className="btn quiet" onClick={() => navigator.clipboard?.writeText(payload)}>{t('Copy payment code')}</button>}
     </div>
   );
 }
@@ -655,8 +658,8 @@ function Crypto({ wallet, onDone }: { wallet: WalletView; onDone: (t: Txn) => vo
   return (
     <div className="screen">
       <div className="stack" style={{ gap: 4 }}>
-        <h1>Crypto</h1>
-        <span className="muted small">Runs on {wallet.network}, a test network. Coins have no real value.</span>
+        <h1>{t('Crypto')}</h1>
+        <span className="muted small">{t('Runs on {network}, a test network. Coins have no real value.', { network: wallet.network })}</span>
       </div>
       <div className="hscroll">
         {cryptoBalances.map((b) => (
@@ -667,43 +670,43 @@ function Crypto({ wallet, onDone }: { wallet: WalletView; onDone: (t: Txn) => vo
         ))}
       </div>
       <div className="row" role="tablist" style={{ gap: 6 }}>
-        {(['buy', 'sell', 'send', 'explorer'] as const).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={`chip ${tab === t ? 'on' : ''}`} onClick={() => { setTab(t); setAmountText(''); setError(''); }}>
-            {t === 'explorer' ? 'Explorer' : t[0]!.toUpperCase() + t.slice(1)}
+        {(['buy', 'sell', 'send', 'explorer'] as const).map((k) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => { setTab(k); setAmountText(''); setError(''); }}>
+            {{ buy: t('Buy'), sell: t('Sell'), send: t('Send'), explorer: t('Explorer') }[k]}
           </button>
         ))}
       </div>
 
       {tab !== 'explorer' && (
         <div className="stack">
-          {tab === 'send' && <label className="field">To test network address<input className="input mono" placeholder="0x…" value={to} onChange={(e) => setTo(e.target.value)} /></label>}
-          <label className="field">{tab === 'buy' ? `Spend (${wallet.homeCurrency})` : `Amount (${asset})`}<input className="input num" inputMode="decimal" placeholder="0.00" value={amountText} onChange={(e) => setAmountText(e.target.value)} /></label>
+          {tab === 'send' && <label className="field">{t('To test network address')}<input className="input mono" placeholder="0x…" value={to} onChange={(e) => setTo(e.target.value)} /></label>}
+          <label className="field">{tab === 'buy' ? `${t('Spend')} (${wallet.homeCurrency})` : `${t('Amount')} (${asset})`}<input className="input num" inputMode="decimal" placeholder="0.00" value={amountText} onChange={(e) => setAmountText(e.target.value)} /></label>
           {q && (
             <div className="breakdown">
-              <div className="between"><span className="muted">Price</span><span>{formatMoney(Math.round(q.price * 100), wallet.homeCurrency)} per {asset}</span></div>
-              <div className="between"><span className="muted">Conversion fee</span><span style={{ color: 'var(--amber)' }}>{formatMoney(q.fee, wallet.homeCurrency)}</span></div>
-              <div className="between total"><span>{tab === 'buy' ? 'You get' : 'You receive'}</span><span>{tab === 'buy' ? formatAsset(q.cryptoAmount, asset) : formatMoney(q.fiatTotal, wallet.homeCurrency)}</span></div>
+              <div className="between"><span className="muted">{t('Price')}</span><span>{t('{price} per {asset}', { price: formatMoney(Math.round(q.price * 100), wallet.homeCurrency), asset })}</span></div>
+              <div className="between"><span className="muted">{t('Conversion fee')}</span><span style={{ color: 'var(--amber)' }}>{formatMoney(q.fee, wallet.homeCurrency)}</span></div>
+              <div className="between total"><span>{tab === 'buy' ? t('You get') : t('You receive')}</span><span>{tab === 'buy' ? formatAsset(q.cryptoAmount, asset) : formatMoney(q.fiatTotal, wallet.homeCurrency)}</span></div>
             </div>
           )}
           {tab === 'send' && amount && (
             <div className="breakdown">
-              <div className="between"><span className="muted">Amount</span><span>{formatAsset(amount, asset)}</span></div>
-              <div className="between"><span className="muted">Network fee</span><span style={{ color: 'var(--amber)' }}>{formatAsset(fee, asset)}</span></div>
-              <div className="between total"><span>Total</span><span>{formatAsset(amount + fee, asset)}</span></div>
+              <div className="between"><span className="muted">{t('Amount')}</span><span>{formatAsset(amount, asset)}</span></div>
+              <div className="between"><span className="muted">{t('Network fee')}</span><span style={{ color: 'var(--amber)' }}>{formatAsset(fee, asset)}</span></div>
+              <div className="between total"><span>{t('Total')}</span><span>{formatAsset(amount + fee, asset)}</span></div>
             </div>
           )}
-          {tab === 'send' && <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setTo('0x' + 'ab'.repeat(20))}>Use a sample outside address</button>}
-          {error && <div className="error" role="alert">{error}</div>}
-          <button className="btn" disabled={!amount || busy || (tab === 'send' && !to)} onClick={act}>{busy ? 'Working…' : tab === 'buy' ? `Buy ${asset}` : tab === 'sell' ? `Sell ${asset}` : `Send ${asset}`}</button>
+          {tab === 'send' && <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setTo('0x' + 'ab'.repeat(20))}>{t('Use a sample outside address')}</button>}
+          {error && <div className="error" role="alert">{t(error)}</div>}
+          <button className="btn" disabled={!amount || busy || (tab === 'send' && !to)} onClick={act}>{busy ? t('Working…') : tab === 'buy' ? t('Buy {asset}', { asset }) : tab === 'sell' ? t('Sell {asset}', { asset }) : t('Send {asset}', { asset })}</button>
         </div>
       )}
 
       {tab === 'explorer' && (
         <div className="stack">
-          <span className="muted small">Latest blocks. Each block's hash covers the previous one, so history cannot be edited without detection.</span>
+          <span className="muted small">{t("Latest blocks. Each block's hash covers the previous one, so history cannot be edited without detection.")}</span>
           {blocks.data?.map((b) => (
             <div key={b.height} className="card stack" style={{ gap: 4 }}>
-              <div className="between"><strong>Block {b.height}</strong><span className="muted small">{b.height === 0 ? 'genesis' : new Date(b.timestamp).toLocaleTimeString()}</span></div>
+              <div className="between"><strong>{t('Block {n}', { n: b.height })}</strong><span className="muted small">{b.height === 0 ? t('genesis') : new Date(b.timestamp).toLocaleTimeString()}</span></div>
               <span className="mono muted">{b.hash}</span>
               {b.txHashes.map((h) => <span key={h} className="mono">tx {h}</span>)}
             </div>
@@ -720,41 +723,41 @@ function Shop({ go }: { go: Go }) {
   const places = useLoad(() => client.places(loc.lat, loc.lng), [loc]);
   const shops = useLoad(() => client.shops(), []);
   const locate = () => {
-    if (!navigator.geolocation) return setLocError('Location is not available in this browser');
+    if (!navigator.geolocation) return setLocError(t('Location is not available in this browser'));
     navigator.geolocation.getCurrentPosition(
-      (p) => setLoc({ lat: p.coords.latitude, lng: p.coords.longitude, label: 'Your location' }),
-      () => setLocError('Location was not shared. Showing Lilongwe.'),
+      (p) => setLoc({ lat: p.coords.latitude, lng: p.coords.longitude, label: t('Your location') }),
+      () => setLocError(t('Location was not shared. Showing Lilongwe.')),
       { timeout: 8000 },
     );
   };
   const dot = { shopping_centre: 'var(--amber)', merchant: 'var(--accent)', agent: 'var(--blue)' } as const;
   return (
     <div className="screen">
-      <h1>Shop near you</h1>
+      <h1>{t('Shop near you')}</h1>
       <div className="between">
         <span className="chip"><Icon name="pin" size={14} color="var(--accent)" />{loc.label}</span>
-        <button className="link" onClick={locate}>Use my location</button>
+        <button className="link" onClick={locate}>{t('Use my location')}</button>
       </div>
       {locError && <span className="muted small">{locError}</span>}
       <div className="row small muted" style={{ gap: 14 }}>
-        <span className="row" style={{ gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 5, background: dot.shopping_centre }} />Shopping centre</span>
-        <span className="row" style={{ gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 5, background: dot.merchant }} />Merchant</span>
-        <span className="row" style={{ gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 5, background: dot.agent }} />Cash agent</span>
+        <span className="row" style={{ gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 5, background: dot.shopping_centre }} />{t('Shopping centre')}</span>
+        <span className="row" style={{ gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 5, background: dot.merchant }} />{t('Merchant')}</span>
+        <span className="row" style={{ gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 5, background: dot.agent }} />{t('Cash agent')}</span>
       </div>
-      {places.data?.length === 0 && <span className="muted small">Nothing within 10 km yet.</span>}
+      {places.data?.length === 0 && <span className="muted small">{t('Nothing within 10 km yet.')}</span>}
       {places.data?.map((p) => (
         <a key={p.id} className="list-item" href={p.mapUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ink)' }}>
           <span style={{ width: 10, height: 10, borderRadius: 5, background: dot[p.kind], flex: 'none' }} />
-          <div className="stack" style={{ gap: 0, flex: 1 }}><strong>{p.name}</strong><span className="muted small">{p.hours} · {p.note}</span></div>
+          <div className="stack" style={{ gap: 0, flex: 1 }}><strong>{p.name}</strong><span className="muted small">{t(p.hours)} · {t(p.note)}</span></div>
           <span className="small">{p.distanceKm} km</span>
         </a>
       ))}
-      <button className="btn" onClick={() => go({ name: 'order' })}>Order from a shop, delivered to your door</button>
-      <h2>Local online shops</h2>
+      <button className="btn" onClick={() => go({ name: 'order' })}>{t('Order from a shop, delivered to your door')}</button>
+      <h2>{t('Local online shops')}</h2>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
         {shops.data?.map((s) => (
           <a key={s.id} className="tile" style={{ width: 'auto' }} href={s.url} target="_blank" rel="noopener noreferrer">
-            <strong>{s.name}</strong><span className="muted small">{s.category}</span><span className="small up">Pay with MobiPeya ›</span>
+            <strong>{s.name}</strong><span className="muted small">{t(s.category)}</span><span className="small up">{t('Pay with MobiPeya')} ›</span>
           </a>
         ))}
       </div>
@@ -770,12 +773,12 @@ function TabBar({ screen, go }: { screen: Screen['name']; go: Go }) {
     </button>
   );
   return (
-    <nav className="tabbar" aria-label="Main">
-      {tab('home', 'home', 'Home')}
-      {tab('rates', 'rates', 'Rates')}
-      <button className="scanbtn" aria-label="Scan to pay" onClick={() => go({ name: 'scan' })}><Icon name="scan" size={26} color="var(--accent-ink)" width={2.2} /></button>
-      {tab('shop', 'shop', 'Shop')}
-      {tab('receive', 'qr', 'Receive')}
+    <nav className="tabbar" aria-label={t('Main')}>
+      {tab('home', 'home', t('Home'))}
+      {tab('rates', 'rates', t('Rates'))}
+      <button className="scanbtn" aria-label={t('Scan to pay')} onClick={() => go({ name: 'scan' })}><Icon name="scan" size={26} color="var(--accent-ink)" width={2.2} /></button>
+      {tab('shop', 'shop', t('Shop'))}
+      {tab('receive', 'qr', t('Receive'))}
     </nav>
   );
 }
