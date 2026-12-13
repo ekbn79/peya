@@ -57,4 +57,15 @@ export const NY_PATTERNS: Pattern[] = [
   [/^This QR is in (\w+)$/, "QR iyi ndi ya ndalama ya $1"],
   [/^You can claim at most (.+)$/, "Mutha kupempha zosapitirira $1"],
   [/^Request failed \((\d+)\)$/, "Pempho lalephera ($1)"],
+
+  [/^Malawian mobile number (.+)$/, "Nambala ya foni ya ku Malawi $1"],
+  [/^Email at (.+)$/, "Imelo ya $1"],
+  [/^You can claim from (\d+) points$/, "Mutha kutenga kuyambira mapointi $1"],
+  [/^Only (\d+) posts a day earn the post bonus$/, "Zolemba $1 zokha pa tsiku ndi zomwe zimapeza bonasi"],
+  [/^Local (.+) post confirmed by the community$/, "Cholemba cha kwathu ($1) chatsimikizidwa ndi anthu"],
+  [/^Like from (.+)$/, "Wakonda: $1"],
+  [/^Comment from (.+)$/, "Ndemanga ya $1"],
+  [/^Posts earn when they have a photo or at least (\d+) characters$/, "Zolemba zimapeza bonasi zikakhala ndi chithunzi kapena malembo osachepera $1"],
+  [/^Earns once (\d+) people like or comment$/, "Chipeza bonasi anthu $1 akakonda kapena kuyankhapo"],
+  [/^Anonymised\. Counts only, never names\. A district, topic or tag shows once (\d+) or more different people have posted about it in the last (\d+) days\.$/, "Mosadziwika. Ziwerengero zokha, osati maina. Boma, mutu kapena tag zimaonekera anthu $1 kapena kuposerapo atalembapo m'masiku $2 apitawa."],
 ];

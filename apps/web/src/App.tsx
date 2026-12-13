@@ -19,5 +19,6 @@ export function App() {
   if (hash.startsWith('#/fleet')) return <Fleet />;
   if (hash.startsWith('#/track/')) return <TrackPage trackingId={decodeURIComponent(hash.slice('#/track/'.length))} />;
   if (hash.startsWith('#/verify')) return <Verify code={decodeURIComponent(hash.slice('#/verify/'.length))} />;
+  if (hash.startsWith('#/ticheze')) return <Mobile start="social" />;
   return <Mobile />;
 }

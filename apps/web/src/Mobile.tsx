@@ -21,6 +21,7 @@ import { DriverMode, OrderDelivery, RideBooking } from './Mobility';
 import { Motoring, MotoringCard } from './Motoring';
 import { LangSwitch } from './i18n/LangSwitch';
 import { t } from './i18n';
+import { Social, SocialCard } from './Social';
 
 type Screen =
   | { name: 'home' }
@@ -36,13 +37,14 @@ type Screen =
   | { name: 'deliver' }
   | { name: 'order'; shopId?: string }
   | { name: 'driver' }
-  | { name: 'motoring' };
+  | { name: 'motoring' }
+  | { name: 'social' };
 
 type Go = (s: Screen) => void;
 
-export function Mobile() {
+export function Mobile({ start = 'home' }: { start?: 'home' | 'social' } = {}) {
   const [wallet, setWallet] = useState<WalletView>();
-  const [screen, setScreen] = useState<Screen>({ name: 'home' });
+  const [screen, setScreen] = useState<Screen>(start === 'social' ? { name: 'social' } : { name: 'home' });
   const go: Go = (s) => {
     setScreen(s);
     scrollTo(0, 0);
@@ -72,6 +74,7 @@ export function Mobile() {
       {screen.name === 'order' && <OrderDelivery wallet={wallet} shopId={screen.shopId} onBack={() => go({ name: 'home' })} onChange={refresh} />}
       {screen.name === 'driver' && <DriverMode wallet={wallet} onBack={() => go({ name: 'home' })} onChange={refresh} />}
       {screen.name === 'motoring' && <Motoring wallet={wallet} onPaid={refresh} onBack={() => go({ name: 'home' })} />}
+      {screen.name === 'social' && <Social wallet={wallet} onPaid={refresh} onBack={() => go({ name: 'home' })} />}
       <TabBar screen={screen.name} go={go} />
     </div>
   );
@@ -163,6 +166,7 @@ function Home({ wallet, go }: { wallet: WalletView; go: Go }) {
         <Action icon="wheel" label={t('Drive')} onClick={() => go({ name: 'driver' })} />
       </div>
 
+      <SocialCard onOpen={() => go({ name: 'social' })} />
       <MotoringCard onOpen={() => go({ name: 'motoring' })} />
 
       {tf && (
@@ -224,7 +228,7 @@ function TxnRow({ txn, me }: { txn: Txn; me: string }) {
     merchant_payment: t('QR payment'), p2p: out ? t('Sent') : t('Received'), cash_out: t('Cash out'), cash_in: t('Cash in'),
     crypto_send: t('Crypto sent'), crypto_receive: t('Crypto received'), crypto_buy: t('Bought crypto'), crypto_sell: t('Sold crypto'), settlement: t('Settlement'),
     ride_payment: txn.reference.startsWith('DLV') ? t('Delivery') : t('Ride'), ride_payout: t('Trip earnings'), ride_refund: t('Refund'), fleet_billing: t('Fleet plan'), shop_order: t('Shop order'), shop_refund: t('Order refund'),
-    bill_payment: t('Bill payment'), claim_payout: t('Insurance claim paid'),
+    bill_payment: t('Bill payment'), claim_payout: t('Insurance claim paid'), social_bonus: t('Ticheze bonus'),
   };
   const credit = txn.kind === 'crypto_buy' ? true : txn.kind === 'crypto_sell' ? false : !out;
   return (

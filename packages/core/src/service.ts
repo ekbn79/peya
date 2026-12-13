@@ -52,7 +52,8 @@ export type TxnKind =
   | 'shop_order'
   | 'shop_refund'
   | 'bill_payment'
-  | 'claim_payout';
+  | 'claim_payout'
+  | 'social_bonus';
 
 /** How a customer pays for a bill, ride or order: a fiat source, or test-network crypto converted at the desk. */
 export type PayMethod = FundingSource | CryptoAsset;

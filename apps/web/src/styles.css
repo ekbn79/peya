@@ -108,3 +108,45 @@ tr.sel td { background: #0f201d; }
 .lang-switch { gap: 4px; flex-wrap: nowrap; }
 .lang-switch .chip { cursor: pointer; }
 .lang-corner { display: flex; justify-content: flex-end; padding: 14px 18px 0; }
+
+/* Ticheze Malawi */
+.tcz-logo { width: 40px; height: 40px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 800; font-size: 24px; color: #0b1016; background: linear-gradient(135deg, #f5b544 0%, #ff7a7a 50%, #2dd4a7 100%); flex: none; }
+.tcz-logo.small-logo { width: 36px; height: 36px; font-size: 20px; border-radius: 12px; }
+.tcz-card { border-color: #3a3018; background: linear-gradient(135deg, #1a1710 0%, var(--panel) 60%); }
+.story { background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 70px; flex: none; color: var(--soft); }
+.story .small { max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.story-ring { width: 64px; height: 64px; border-radius: 50%; padding: 3px; background: conic-gradient(#f5b544, #ff7a7a, #2dd4a7, #f5b544); display: flex; }
+.story-ring.seen { background: var(--line-2); }
+.story-ring.add { background: var(--line); }
+.story-face { flex: 1; border-radius: 50%; border: 3px solid var(--bg); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; }
+.composer { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); text-align: left; width: 100%; }
+.plain { background: none; border: 0; padding: 0; color: inherit; }
+.mw-badge { font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 6px; background: var(--accent-dim); color: var(--accent); }
+.mw-badge.biz { background: var(--amber-dim); color: var(--amber); }
+.photos { display: grid; gap: 2px; }
+.photos.n1 { grid-template-columns: 1fr; } .photos.n1 .photo { aspect-ratio: 4 / 3; }
+.photos.n2, .photos.n3, .photos.n4 { grid-template-columns: 1fr 1fr; } .photos .photo { aspect-ratio: 1; overflow: hidden; }
+.photos.n3 .photo:first-child { grid-row: span 2; aspect-ratio: auto; }
+.photo { background: #0e141b; }
+.post-actions .act { background: none; border: 0; display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; color: var(--soft); font-size: 13px; border-radius: 10px; }
+.post-actions .act:disabled { opacity: 0.5; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.tag { background: none; border: 0; padding: 0; color: var(--blue); font: inherit; }
+.soft { color: var(--soft); }
+.price-row { padding: 8px 12px; border-radius: 12px; background: #0e1a22; border: 1px solid var(--line); }
+.earning { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: #15140d; border: 1px solid #3a3018; }
+.sheet { position: fixed; inset: 0; z-index: 20; background: rgba(3, 6, 9, 0.7); display: flex; justify-content: center; align-items: flex-end; }
+.sheet-body { width: 100%; max-width: 440px; max-height: 92dvh; overflow-y: auto; background: var(--bg); border-radius: 24px 24px 0 0; border: 1px solid var(--line); padding: 16px 18px 28px; }
+.thumb { position: relative; width: 96px; height: 96px; border-radius: 14px; overflow: hidden; flex: none; }
+.thumb .chip { position: absolute; top: 4px; right: 4px; padding: 2px 6px; }
+.story-view { position: fixed; inset: 0; z-index: 30; background: #000; display: flex; flex-direction: column; max-width: 440px; margin: 0 auto; }
+.story-bars { display: flex; gap: 4px; padding: 10px 12px 0; }
+.story-bars span { flex: 1; height: 3px; border-radius: 2px; background: #333; }
+.story-bars span.done { background: #eee; }
+.story-bars span.now { background: linear-gradient(90deg, #eee 50%, #333 50%); background-size: 200% 100%; animation: storybar 5s linear forwards; }
+@keyframes storybar { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.story-photo { position: relative; flex: 1; min-height: 0; }
+.story-photo .tap { position: absolute; top: 0; bottom: 0; width: 40%; background: none; border: 0; }
+.story-photo .tap.left { left: 0; } .story-photo .tap.right { right: 0; }
+details summary { cursor: pointer; color: var(--soft); }
+select.input { appearance: auto; }
