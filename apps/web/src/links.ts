@@ -38,3 +38,22 @@ export const APK = {
 export function openApp(app: 'mobipeya' | 'community'): void {
   location.href = app === 'mobipeya' ? 'mobipeya://open' : 'mobipeyacommunity://open';
 }
+
+/** What "Share on Ticheze" from Community Space carries to the Ticheze Malawi website. */
+export type TichezeShare = { about: string; category: string; district: string; text: string };
+
+/** The Ticheze Malawi website, optionally with a post ready to share (the person still reviews and posts it). */
+export function tichezeWeb(share?: TichezeShare): string {
+  if (!share) return mobipeyaWeb('#/malawi');
+  const q = new URLSearchParams({ share: '1', about: share.about.slice(0, 80), cat: share.category, d: share.district, text: share.text.slice(0, 500) });
+  return mobipeyaWeb(`#/malawi?${q}`);
+}
+
+/** Read a share that tichezeWeb() put in the address, if any. */
+export function readTichezeShare(hash: string): TichezeShare | undefined {
+  const i = hash.indexOf('?');
+  if (i < 0) return undefined;
+  const q = new URLSearchParams(hash.slice(i + 1));
+  if (q.get('share') !== '1') return undefined;
+  return { about: q.get('about') ?? '', category: q.get('cat') ?? '', district: q.get('d') ?? '', text: q.get('text') ?? '' };
+}

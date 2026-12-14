@@ -4,7 +4,7 @@ import { client } from '../../web/src/api';
 import { Community } from '../../web/src/Community';
 import { t, useLang } from '../../web/src/i18n';
 import { LangSwitch } from '../../web/src/i18n/LangSwitch';
-import { APK, IS_NATIVE, mobipeyaWeb, openApp } from '../../web/src/links';
+import { APK, IS_NATIVE, mobipeyaWeb, openApp, tichezeWeb } from '../../web/src/links';
 import { SignIn } from '../../web/src/Mobile';
 
 /**
@@ -71,6 +71,9 @@ export function CommunityApp() {
         standalone
       />
       <div className="stack" style={{ padding: '0 18px 28px', gap: 8, alignItems: 'center' }}>
+        <a className="btn quiet" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }} href={tichezeWeb()} target={IS_NATIVE ? '_blank' : undefined} rel="noopener noreferrer">
+          <span className="tcz-logo" aria-hidden="true" style={{ marginRight: 8 }}>t</span>{t('Ticheze Malawi')} ›
+        </a>
         <button className="link" onClick={() => toMobiPeya()}>{t('Open MobiPeya')} ›</button>
         {IS_NATIVE && <a className="small muted" href={APK.mobipeya}>{t('Get the MobiPeya app')}</a>}
         <button className="link" style={{ color: 'var(--muted)' }} onClick={() => { client.signOut(); setWallet(undefined); }}>{t('Sign out')}</button>
