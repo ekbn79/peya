@@ -4,7 +4,6 @@
   "Sample data. Communities, people, updates, police offices and their numbers here are made up for the demo. The national emergency numbers are real.": "Zitsanzo. Madera, anthu, nkhani, maofesi a apolisi ndi manambala awo pano ndi opeka, a mayeso okha. Manambala a dziko lonse a pa ngozi ndi enieni.",
   "Announcements": "Zilengezo",
   "Urgent announcements": "Zilengezo zachangu",
-  "From community spaces in MobiPeya": "Kuchokera ku madera a mu MobiPeya",
   "Your communities": "Madera anu",
   "Register a community": "Lembetsani dera",
   "You have not joined a community yet. Find yours below.": "Simunalowe m'dera lililonse. Pezani lanu m'munsimu.",
@@ -217,5 +216,7 @@
   "No announcements right now.": "Palibe zilengezo pakadali pano.",
   "Sign in with your MobiPeya number and PIN, or create a MobiPeya account. Updates from where you live, local services, police contacts, and tracking for your children and things.": "Lowani ndi nambala ndi PIN yanu ya MobiPeya, kapena pangani akaunti ya MobiPeya. Nkhani za kumene mumakhala, ntchito za m'dera lanu, manambala a apolisi, ndi kulondoloza ana anu ndi katundu wanu.",
   "Get the MobiPeya app": "Tsitsani pulogalamu ya MobiPeya",
-  "Demo: sample data on this phone. With the live MobiPeya server, both apps share one account and wallet.": "Mayeso: zitsanzo pa foni iyi. Ndi seva yeniyeni ya MobiPeya, mapulogalamu onse awiri amagawana akaunti imodzi ndi chikwama chimodzi."
+  "Demo: sample data on this phone. With the live MobiPeya server, both apps share one account and wallet.": "Mayeso: zitsanzo pa foni iyi. Ndi seva yeniyeni ya MobiPeya, mapulogalamu onse awiri amagawana akaunti imodzi ndi chikwama chimodzi.",
+  "From MobiPeya Community Space": "Kuchokera ku MobiPeya Community Space",
+  "Join the space for where you live: local updates, police contacts, and tracking for your children and things.": "Lowani m'malo a kumene mumakhala: nkhani za m'dera lanu, manambala a apolisi, ndi kulondoloza ana anu ndi katundu wanu."
 }

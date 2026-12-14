@@ -34,7 +34,7 @@ import { DEFAULT_LOCATION, newKey } from './api';
 import { announcements, community } from './communityApi';
 import { loadPlaces } from './discoverApi';
 import { motoring } from './motoringApi';
-import { APK, communityWeb, IS_NATIVE, mobipeyaWeb, openApp } from './links';
+import { APK, communityWeb, IS_NATIVE, mobipeyaWeb, openApp, tichezeWeb } from './links';
 import { MapView, type MapMarker } from './map';
 import { publicSocial } from './socialApi';
 import { Icon, useLoad, type IconName } from './ui';
@@ -290,7 +290,7 @@ function Updates({ c, me }: { c: CommunityView; me: string }) {
       </div>
       {feed.error && <p className="error">{t(feed.error)}</p>}
       {feed.data?.length === 0 && <span className="muted small">{t('No updates on this topic yet.')}</span>}
-      {feed.data?.map((u) => <UpdateCard key={u.id} u={u} me={me} mod={mod} onChange={() => setTick((n) => n + 1)} />)}
+      {feed.data?.map((u) => <UpdateCard key={u.id} u={u} me={me} mod={mod} district={c.district} onChange={() => setTick((n) => n + 1)} />)}
     </section>
   );
 }
@@ -303,7 +303,13 @@ const NATIONAL_STEP: Record<CommunityUpdate['national'], string> = {
   declined: 'The desk kept this local.',
 };
 
-function UpdateCard({ u, me, mod, onChange }: { u: CommunityUpdate; me: string; mod: boolean; onChange: () => void }) {
+/** Which Ticheze topic a community update goes under when its author shares it on Ticheze Malawi. */
+const TICHEZE_TOPIC: Record<UpdateCategory, string> = {
+  general: 'happening', security: 'news', health: 'health', education: 'education', event: 'happening',
+  market: 'prices', fuel: 'news', outbreak: 'health', utilities: 'news', lost_found: 'happening',
+};
+
+function UpdateCard({ u, me, mod, district, onChange }: { u: CommunityUpdate; me: string; mod: boolean; district: string; onChange: () => void }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const act = async (fn: () => Promise<unknown>) => {
@@ -345,6 +351,10 @@ function UpdateCard({ u, me, mod, onChange }: { u: CommunityUpdate; me: string; 
         {canGoNational && u.national === 'none' && <button className="chip" disabled={busy} onClick={() => act(() => community.propose(u.id))}>{t('Put forward for the whole country')}</button>}
         {mod && u.national === 'proposed' && <button className="chip" disabled={busy} onClick={() => act(() => community.check(u.id))}>{t('Mark as checked')}</button>}
         {(u.national === 'proposed' || u.national === 'community_checked') && <button className="chip" disabled={busy} onClick={() => act(() => community.simulateReview(u.id))}>{t('Simulate the next review (demo)')}</button>}
+        {/* Only the author can share their own update publicly; tracker alerts stay inside the community. */}
+        {u.authorId === me && !u.trackerId && (
+          <a className="chip" href={tichezeWeb({ about: u.place || u.title, category: TICHEZE_TOPIC[u.category], district, text: `${u.title}. ${u.text}` })} target={IS_NATIVE ? '_blank' : undefined} rel="noopener noreferrer">{t('Share on Ticheze')}</a>
+        )}
       </div>
     </article>
   );
@@ -441,7 +451,7 @@ function Services({ c, h }: { c: CommunityView; h: CommunityHome }) {
       {group(t('Schools and colleges'), ['school', 'college'])}
       <span className="muted small">{source === 'osm' ? t('From OpenStreetMap, around the centre of your community.') : t('Offline list of well-known places. Connect to see more.')}</span>
       <Emergency h={h} />
-      <a className="btn quiet" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={mobipeyaWeb('#/malawi')}>{t('Explore more on Ticheze Malawi')} ›</a>
+      <a className="btn quiet" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={tichezeWeb()}>{t('Explore more on Ticheze Malawi')} ›</a>
     </>
   );
 }

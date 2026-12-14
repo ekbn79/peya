@@ -37,6 +37,7 @@ import { SignIn } from './Mobile';
 import { Social, type Draft } from './Social';
 import { announcements as loadAnnouncements } from './communityApi';
 import { AnnouncementItem } from './Community';
+import { APK as APKS, communityWeb, readTichezeShare } from './links';
 
 /**
  * Ticheze Malawi on the web: no wallet or sign-in needed to look around.
@@ -125,6 +126,14 @@ export function TichezeWeb() {
   useEffect(() => {
     document.title = 'Ticheze Malawi';
     refreshWallet();
+    // "Share on Ticheze" from Community Space: open the composer with the update, for the person to check and post.
+    const shared = readTichezeShare(location.hash);
+    if (shared) {
+      const district = (DISTRICTS as readonly string[]).includes(shared.district) ? (shared.district as District) : 'Lilongwe';
+      const category = (shared.category in CATEGORY_LABEL ? shared.category : 'happening') as PostCategory;
+      setDraft({ text: shared.text, category, district, about: shared.about || undefined, id: Date.now() });
+      history.replaceState(null, '', '#/malawi');
+    }
     publicSocial.events().then(setEvents, () => setEvents([]));
     publicSocial.feed().then(setFeed, () => setFeed([]));
   }, []);
@@ -231,6 +240,7 @@ export function TichezeWeb() {
               <button className="link" onClick={signOut}>{t('Sign out')}</button>
             </span>
           )}
+          <a className="chip" href={communityWeb()}>{t('Community Space')}</a>
           <a className="btn site-cta" href={`${import.meta.env.BASE_URL}#/`}>{t('Open MobiPeya')}</a>
         </div>
       </header>
@@ -288,9 +298,22 @@ export function TichezeWeb() {
               <section className="stack" aria-label={t('Announcements')}>
                 <h2>{t('Announcements')}</h2>
                 {notices.filter((a) => a.severity !== 'critical').slice(0, 3).map((a) => <AnnouncementItem key={a.id} a={a} />)}
-                <a className="link small" href={`${import.meta.env.BASE_URL}#/`}>{t('From community spaces in MobiPeya')} ›</a>
+                <a className="link small" href={communityWeb()}>{t('From MobiPeya Community Space')} ›</a>
               </section>
             )}
+            <section className="card stack" style={{ gap: 8 }} aria-label={t('MobiPeya Community Space')}>
+              <div className="row">
+                <img src={`${import.meta.env.BASE_URL}community-icon.svg`} width={36} height={36} alt="" style={{ borderRadius: 10 }} />
+                <span className="stack" style={{ gap: 0 }}>
+                  <strong>{t('MobiPeya Community Space')}</strong>
+                  <span className="muted small">{t('Join the space for where you live: local updates, police contacts, and tracking for your children and things.')}</span>
+                </span>
+              </div>
+              <div className="seg">
+                <a className="btn" style={{ display: 'inline-flex', alignItems: 'center' }} href={communityWeb()}>{t('Open Community Space')}</a>
+                <a className="link small" href={APKS.community} target="_blank" rel="noopener noreferrer">{t('Download the Android app')} ›</a>
+              </div>
+            </section>
             <div className="between"><h2>{t('Explore Malawi')}</h2><button className="link" onClick={() => setTab('discover')}>{t('See all')} ›</button></div>
             <span className="muted small">{here.how === 'gps' ? t('Near you, in {district}', { district: t(here.district) }) : t('Near {town}, {district}', { town: DISTRICT_CENTRES[here.district].town, district: t(here.district) })}</span>
             {[...nearEvents, ...otherEvents].slice(0, 3).map((e) => (
