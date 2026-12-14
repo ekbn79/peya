@@ -203,3 +203,8 @@ select.input { appearance: auto; }
 .site-side .site-pay { width: 100%; }
 .site-me .chip { white-space: nowrap; }
 @media (max-width: 600px) { .site-me .chip { display: none; } }
+
+/* Community spaces */
+.ann-critical { border-color: #4a2020; background: linear-gradient(135deg, #2a1414 0%, var(--panel) 60%); }
+.ann-important { border-color: #3a3018; }
+.site-ann { display: flex; flex-direction: column; gap: 8px; }

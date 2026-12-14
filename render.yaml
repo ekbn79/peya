@@ -16,3 +16,5 @@ services:
         sync: false
       - key: DEVICE_KEY
         sync: false
+      - key: DESK_KEY
+        generateValue: true
