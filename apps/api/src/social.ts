@@ -1,5 +1,5 @@
 import type { Express, Request, RequestHandler, Response } from 'express';
-import { PeyaError, type SocialService } from '@peya/core';
+import { detectLanguage, PeyaError, type SocialService } from '@peya/core';
 import { body, int, str } from './app';
 
 interface Deps {
@@ -88,5 +88,10 @@ export function registerSocialRoutes(app: Express, { social, principal, route, i
   app.get('/api/social/pulse', route((req) => {
     principal(req);
     return social.pulse();
+  }));
+  /** Which language a piece of text is in (the same offline model the app runs on the phone). */
+  app.post('/api/social/language', route((req) => {
+    principal(req);
+    return detectLanguage(str(body(req).text, 'text', 2000));
   }));
 }

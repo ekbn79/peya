@@ -17,3 +17,4 @@ export * from './motoring';
 export * from './motoringSeed';
 export * from './social';
 export * from './socialSeed';
+export * from './language';

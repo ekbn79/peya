@@ -1,4 +1,5 @@
 import { hashHex } from './chain';
+import { detectLanguage, type DetectedLang, type LangCode } from './language';
 import { normalizePhone, PeyaError, type PeyaService, type Txn } from './service';
 
 /**
@@ -28,6 +29,13 @@ export const DISTRICTS = [
   'Balaka', 'Blantyre', 'Chikwawa', 'Chiradzulu', 'Machinga', 'Mangochi', 'Mulanje', 'Mwanza', 'Neno', 'Nsanje', 'Phalombe', 'Thyolo', 'Zomba',
 ] as const;
 export type District = (typeof DISTRICTS)[number];
+
+export type Region = 'Northern' | 'Central' | 'Southern';
+export const REGIONS: Region[] = ['Northern', 'Central', 'Southern'];
+export function regionOf(d: District): Region {
+  const i = DISTRICTS.indexOf(d);
+  return i < 6 ? 'Northern' : i < 15 ? 'Central' : 'Southern';
+}
 
 export type PostCategory = 'everyday' | 'news' | 'farming' | 'prices' | 'jobs' | 'business' | 'tourism' | 'culture' | 'sport' | 'health' | 'education';
 
@@ -108,6 +116,9 @@ export interface SocialComment {
   authorId: string;
   text: string;
   createdAt: string;
+  /** Language the text is written in, detected on the device or server ('und' = not sure). */
+  lang: DetectedLang;
+  mixedWith?: LangCode;
 }
 
 export type PostStatus = 'live' | 'held';
@@ -123,6 +134,9 @@ export interface SocialPost {
   tags: string[];
   price?: PriceReport;
   createdAt: string;
+  /** Language the text is written in, detected automatically ('und' = not sure or no text). */
+  lang: DetectedLang;
+  mixedWith?: LangCode;
   likes: string[];
   comments: SocialComment[];
   reports: string[];
@@ -185,6 +199,8 @@ export interface PostView {
   tags: string[];
   price?: PriceReport;
   createdAt: string;
+  lang: DetectedLang;
+  mixedWith?: LangCode;
   likeCount: number;
   likedByMe: boolean;
   commentCount: number;
@@ -229,6 +245,8 @@ export interface SocialMe {
   bonus: BonusSummary[];
   rules: typeof BONUS_RULES;
   pool: { remaining: number; sponsor: string };
+  /** The language most of your own recent posts and comments are in, once there are a few. */
+  writesIn?: LangCode;
 }
 
 export interface ProfileView {
@@ -247,6 +265,22 @@ export interface Pulse {
   categories: Array<{ category: PostCategory; posts: number }>;
   tags: Array<{ tag: string; posts: number }>;
   prices: Array<{ item: string; unit: string; district: string; median: number; reports: number }>;
+  note: string;
+  languages: LanguagePulse;
+}
+
+/** Which languages people write in, by region and district. Counts only. */
+export interface LanguagePulse {
+  /** Posts and comments with text in the period. */
+  items: number;
+  /** Shares across Malawi, largest first. 'und' = the model was not sure. */
+  national: Array<{ lang: DetectedLang; items: number; share: number }>;
+  regions: Array<{ region: Region; items: number; langs: Array<{ lang: DetectedLang; items: number; share: number }> }>;
+  districts: Array<{ district: District; region: Region; items: number; langs: Array<{ lang: DetectedLang; share: number }> }>;
+  /** Share of posts and comments that mix English with a Malawian language. */
+  mixedShare: number;
+  /** Posts and comments left out of the region and district rows because fewer than the minimum people wrote them. */
+  hidden: number;
   note: string;
 }
 
@@ -310,7 +344,7 @@ export class SocialService {
     for (const s of [...seed.posts].sort((a, b) => b.hoursAgo - a.hoursAgo)) {
       const post = this.makePost(s.authorId, { text: s.text, photos: s.photos, district: s.district, category: s.category, price: s.price }, new Date(t - s.hoursAgo * HOUR).toISOString());
       post.likes = [...(s.likes ?? [])];
-      post.comments = (s.comments ?? []).map((c) => ({ id: this.id('cmt'), authorId: c.authorId, text: c.text, createdAt: post.createdAt }));
+      post.comments = (s.comments ?? []).map((c) => ({ id: this.id('cmt'), authorId: c.authorId, text: c.text, createdAt: post.createdAt, ...langOf(c.text) }));
       post.confirmedBy = [...new Set([...post.likes, ...post.comments.map((c) => c.authorId)])].filter((id) => id !== post.authorId);
       post.rewarded = post.confirmedBy.length >= BONUS_RULES.confirmations;
       this.posts.push(post);
@@ -348,7 +382,23 @@ export class SocialService {
       bonus: accounts.map((a) => this.bonusSummary(a)),
       rules: BONUS_RULES,
       pool: { remaining: this.poolBudget - this.poolSpent, sponsor: this.poolSponsor },
+      writesIn: profile ? this.writesIn(profile.id) : undefined,
     };
+  }
+
+  /** The language someone mostly writes in, from their last 20 posts and comments (needs at least 2 sure ones). */
+  writesIn(profileId: string): LangCode | undefined {
+    const mine: Array<{ at: string; lang: DetectedLang }> = [];
+    for (const p of this.posts) {
+      if (p.authorId === profileId) mine.push({ at: p.createdAt, lang: p.lang });
+      for (const c of p.comments) if (c.authorId === profileId) mine.push({ at: c.createdAt, lang: c.lang });
+    }
+    const recent = mine.sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 20).filter((x) => x.lang !== 'und');
+    if (recent.length < 2) return undefined;
+    const n = new Map<LangCode, number>();
+    for (const x of recent) n.set(x.lang as LangCode, (n.get(x.lang as LangCode) ?? 0) + 1);
+    const [lang, count] = [...n.entries()].sort((a, b) => b[1] - a[1])[0]!;
+    return count / recent.length >= 0.5 ? lang : undefined;
   }
 
   join(userId: string, input: { handle: string; district: string; bio?: string }): SocialProfile {
@@ -546,7 +596,7 @@ export class SocialService {
     const t = text.trim();
     if (!t) throw new PeyaError('bad_request', 'Write a comment');
     if (t.length > 500) throw new PeyaError('bad_request', 'Comments can be up to 500 characters');
-    post.comments.push({ id: this.id('cmt'), authorId: me.id, text: t, createdAt: this.iso() });
+    post.comments.push({ id: this.id('cmt'), authorId: me.id, text: t, createdAt: this.iso(), ...langOf(t) });
     if (t.length >= BONUS_RULES.minCommentLength) this.engage(post, me, 'comment');
     return this.view(post, userId);
   }
@@ -581,7 +631,7 @@ export class SocialService {
         this.engage(post, p, 'like');
       }
       if (i < 2) {
-        post.comments.push({ id: this.id('cmt'), authorId: p.id, text: lines[i]!, createdAt: this.iso() });
+        post.comments.push({ id: this.id('cmt'), authorId: p.id, text: lines[i]!, createdAt: this.iso(), ...langOf(lines[i]!) });
         this.engage(post, p, 'comment');
       }
     });
@@ -681,6 +731,58 @@ export class SocialService {
         .map((g) => ({ item: g.item, unit: g.unit, district: g.district, median: median(g.amounts), reports: g.amounts.length }))
         .sort((a, b) => a.item.localeCompare(b.item) || a.district.localeCompare(b.district)),
       note: `Anonymised. Counts only, never names. A district, topic or tag shows once ${min} or more different people have posted about it in the last ${days} days.`,
+      languages: this.languagePulse(posts, since, min),
+    };
+  }
+
+  private languagePulse(posts: SocialPost[], since: string, min: number): LanguagePulse {
+    type Item = { author: string; district: District; lang: DetectedLang; mixed: boolean };
+    const items: Item[] = [];
+    for (const p of posts) {
+      if (p.text.trim()) items.push({ author: p.authorId, district: p.district, lang: p.lang, mixed: !!p.mixedWith });
+      for (const c of p.comments) {
+        if (c.createdAt < since) continue;
+        const who = this.profiles.get(c.authorId);
+        if (who) items.push({ author: c.authorId, district: who.district, lang: c.lang, mixed: !!c.mixedWith });
+      }
+    }
+    const share = (n: number, of: number) => (of ? Math.round((n / of) * 1000) / 10 : 0);
+    // Count items per language, keeping only languages written by at least `min` different people.
+    const tally = (list: Item[]) => {
+      const m = new Map<DetectedLang, { items: number; people: Set<string> }>();
+      for (const x of list) {
+        const g = m.get(x.lang) ?? { items: 0, people: new Set<string>() };
+        g.items++;
+        g.people.add(x.author);
+        m.set(x.lang, g);
+      }
+      const shown = [...m.entries()].filter(([, g]) => g.people.size >= min);
+      const kept = shown.reduce((a, [, g]) => a + g.items, 0);
+      return { kept, hidden: list.length - kept, rows: shown.map(([lang, g]) => ({ lang, items: g.items, share: share(g.items, list.length) })).sort(byItems) };
+    };
+    const byItems = (a: { items: number }, b: { items: number }) => b.items - a.items;
+    const national = tally(items);
+    let hidden = 0;
+    const regions = REGIONS.map((region) => {
+      const t = tally(items.filter((x) => regionOf(x.district) === region));
+      hidden += t.hidden;
+      return { region, items: t.kept + t.hidden, langs: t.rows };
+    }).filter((r) => r.langs.length > 0);
+    const districts = DISTRICTS.map((district) => {
+      const list = items.filter((x) => x.district === district);
+      const t = tally(list);
+      return { district, region: regionOf(district), items: list.length, langs: t.rows.map(({ lang, share: s }) => ({ lang, share: s })) };
+    })
+      .filter((d) => d.langs.length > 0)
+      .sort(byItems);
+    return {
+      items: items.length,
+      national: national.rows,
+      regions,
+      districts,
+      mixedShare: share(items.filter((x) => x.mixed).length, items.length),
+      hidden,
+      note: `Languages are detected automatically on the device, from the words people write. A language shows in a region or district once ${min} or more different people have written in it there. Tumbuka and Yao are fair; Lomwe, Sena and Tonga are experimental.`,
     };
   }
 
@@ -753,6 +855,7 @@ export class SocialService {
       tags: [...new Set((input.text.match(/#[\p{L}0-9_]{2,30}/gu) ?? []).map((t) => t.slice(1).toLowerCase()))].slice(0, 10),
       price: input.price,
       createdAt,
+      ...langOf(input.text),
       likes: [],
       comments: [],
       reports: [],
@@ -779,6 +882,8 @@ export class SocialService {
       tags: p.tags,
       price: p.price,
       createdAt: p.createdAt,
+      lang: p.lang,
+      mixedWith: p.mixedWith,
       likeCount: p.likes.length,
       likedByMe: !!me && p.likes.includes(me.id),
       commentCount: p.comments.length,
@@ -873,6 +978,11 @@ export class SocialService {
   private id(prefix: string): string {
     return `${prefix}_${String(++this.seq).padStart(6, '0')}`;
   }
+}
+
+function langOf(text: string): { lang: DetectedLang; mixedWith?: LangCode } {
+  const g = detectLanguage(text);
+  return g.mixedWith ? { lang: g.lang, mixedWith: g.mixedWith } : { lang: g.lang };
 }
 
 function author(p: SocialProfile): AuthorView {
