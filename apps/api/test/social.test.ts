@@ -78,3 +78,18 @@ describe('Ticheze Malawi API', () => {
     expect(res.body.prices.length).toBeGreaterThan(0);
   });
 });
+
+describe('sign-up API', () => {
+  it('registers a Malawian number, signs in with the new PIN, and limits repeats', async () => {
+    const app2 = createApp({ service: await createDemoService(), signupCredit: 5_000_000 });
+    const r = await request(app2).post('/api/register').send({ name: 'Grace Banda', phone: '0995550001', pin: '4826' });
+    expect(r.status).toBe(200);
+    expect(r.body.wallet.balances[0].balance).toBe(5_000_000);
+    const s = await request(app2).post('/api/session').send({ phone: '0995550001', pin: '4826' });
+    expect(s.status).toBe(200);
+    expect((await request(app2).post('/api/register').send({ name: 'Grace', phone: '0995550001', pin: '4826' })).status).toBe(409);
+    expect((await request(app2).post('/api/register').send({ name: 'Visitor', phone: '+44 7700 900123', pin: '4826' })).status).toBe(400);
+    for (let i = 0; i < 3; i++) await request(app2).post('/api/register').send({ name: 'X', phone: `099555100${i}`, pin: '4826' });
+    expect((await request(app2).post('/api/register').send({ name: 'Grace', phone: '0995552000', pin: '4826' })).status).toBe(429);
+  });
+});

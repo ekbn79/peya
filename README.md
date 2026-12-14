@@ -31,7 +31,7 @@ echo "VITE_API_URL=http://localhost:8080" > apps/web/.env.local
 npm run dev:web
 ```
 
-Demo sign-in: phone `0991234567` (also `0881234567`, `0997654321`), PIN `1234`. Merchant dashboard: `mch_freshmart` or `mch_techhub`, PIN `1234` (set `MERCHANT_PIN` on the API to change it). Demo driver: `0999111222`, PIN `1234`. Fleet dashboard: `flt_kwacha` (car hire, Blantyre) or `flt_lakeshore` (health organisation, Lilongwe), PIN `1234` (set `FLEET_PIN` to change it).
+Anyone with a Malawian number (+265 Airtel or TNM) can tap **Create account** on the sign-in screen, choose a 4 to 6 digit PIN and start with MWK 50,000 of sample money. In demo mode the account is kept on that phone or browser only (name, number and a hash of the PIN); with the live API it is kept on the server until it restarts. Demo sign-in: phone `0991234567` (also `0881234567`, `0997654321`), PIN `1234`. Merchant dashboard: `mch_freshmart` or `mch_techhub`, PIN `1234` (set `MERCHANT_PIN` on the API to change it). Demo driver: `0999111222`, PIN `1234`. Fleet dashboard: `flt_kwacha` (car hire, Blantyre) or `flt_lakeshore` (health organisation, Lilongwe), PIN `1234` (set `FLEET_PIN` to change it).
 
 ## Features
 
@@ -62,6 +62,7 @@ All amounts are whole numbers of minor units (tambala for MWK; 6 decimals for US
 | `GET /api/rates`, `/api/tariff`, `/api/shops` | | Today's rates, the fee table, online shops |
 | `GET /api/places?lat=&lng=&kind=` | | Nearby places by distance |
 | `POST /api/quote` | | Fee quote `{kind, amount, source?, crossNetwork?}` |
+| `POST /api/register` | | New wallet for a Malawian number `{name, phone, pin}`; returns a session like sign in. 5 per address per 5 minutes |
 | `POST /api/session` | | Sign in `{phone, pin}` |
 | `GET /api/me/wallet`, `/api/me/transactions` | user | Balances and history |
 | `GET /api/me/qr?amount=` | user | My receive QR payload |
@@ -139,7 +140,7 @@ docker build -f apps/api/Dockerfile -t peya-api .
 docker run -p 8080:8080 -e CORS_ORIGIN=https://ekbn79.github.io -e MERCHANT_PIN=change-me peya-api
 ```
 
-`render.yaml` describes the same service for Render; Fly.io, Railway, Azure Container Apps or a VM work the same way. Environment: `PORT` (default 8080), `CORS_ORIGIN` (comma-separated, default `*`), `MERCHANT_PIN`, `FLEET_PIN`, `DEVICE_KEY` (shared secret for GPS trackers), `VERIFY_SECRET` (signs certificate and receipt QR codes), `SHOW_EMAIL_CODES` (default `true`: business page codes show in the app until an email sender is connected; set `false` once codes go out by email).
+`render.yaml` describes the same service for Render; Fly.io, Railway, Azure Container Apps or a VM work the same way. Environment: `PORT` (default 8080), `CORS_ORIGIN` (comma-separated, default `*`), `MERCHANT_PIN`, `FLEET_PIN`, `DEVICE_KEY` (shared secret for GPS trackers), `VERIFY_SECRET` (signs certificate and receipt QR codes), `SIGNUP_CREDIT_TAMBALA` (sample money for each new sign-up, default `5000000` = MWK 50,000; set `0` for real money), `SHOW_EMAIL_CODES` (default `true`: business page codes show in the app until an email sender is connected; set `false` once codes go out by email).
 
 **Google Maps (optional).** Maps use OpenStreetMap unless the `VITE_GOOGLE_MAPS_KEY` repository variable is set, in which case the web app and APK are built with Google Maps. Create the key in Google Cloud Console (a billing account is required; Google gives a monthly free allowance), enable the Maps JavaScript API, and restrict the key to your site (for example `https://ekbn79.github.io/*`).
 

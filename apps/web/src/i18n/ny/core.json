@@ -191,5 +191,12 @@
   "You already have a ride in progress": "Muli kale ndi ulendo womwe ukuchitika",
   "You can renew from 90 days before the expiry date": "Mutha kupangitsanso kuyambira masiku 90 isanathe",
   "You cannot pay yourself": "Simungadzilipire nokha",
-  "You cannot send to your own address": "Simungatumize ku adiresi yanu"
+  "You cannot send to your own address": "Simungatumize ku adiresi yanu",
+  "Enter your name (2 to 40 letters)": "Lembani dzina lanu (zilembo 2 mpaka 40)",
+  "MobiPeya demo credit": "Ndalama zoyesera za MobiPeya",
+  "Pick a PIN that is harder to guess than repeated or running digits": "Sankhani PIN yovuta kuiganizira, osati manambala obwerezabwereza kapena otsatizana",
+  "Sample money to try the app": "Ndalama zoyesera pulogalamuyi",
+  "That number already has an account. Sign in instead.": "Nambala imeneyi ili kale ndi akaunti. Lowani m'malo mwake.",
+  "Use a Malawian mobile number, such as 0991 234 567 or +265 881 234 567": "Gwiritsani ntchito nambala ya foni ya ku Malawi, monga 0991 234 567 kapena +265 881 234 567",
+  "Your PIN must be 4 to 6 digits": "PIN yanu ikhale ya manambala 4 mpaka 6"
 }

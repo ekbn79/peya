@@ -17,6 +17,7 @@ import {
   type Tariff,
   type Txn,
   type WalletView,
+  type User,
   type DriverDashboard,
   type FareEstimate,
   type FleetAlert,
@@ -52,6 +53,8 @@ export type ReadQr = QrData & { quoteKind: PaymentKind };
 export interface PeyaClient {
   readonly mode: 'live' | 'demo';
   signIn(phone: string, pin: string): Promise<WalletView>;
+  /** Open a new wallet for a Malawian number with the person's own PIN, and sign in. */
+  register(name: string, phone: string, pin: string): Promise<WalletView>;
   signOut(): void;
   wallet(): Promise<WalletView>;
   transactions(): Promise<Txn[]>;
@@ -143,6 +146,12 @@ class HttpClient implements PeyaClient {
     sessionStorage.setItem('peya.user', r.token);
     return r.wallet;
   }
+  async register(name: string, phone: string, pin: string) {
+    const r = await this.call<{ token: string; wallet: WalletView }>('/api/register', { body: { name, phone, pin } });
+    this.userToken = r.token;
+    sessionStorage.setItem('peya.user', r.token);
+    return r.wallet;
+  }
   signOut() {
     this.userToken = '';
     sessionStorage.removeItem('peya.user');
@@ -224,10 +233,36 @@ class HttpClient implements PeyaClient {
   fleetPay(key: string) { return this.call<Txn>('/api/fleet/billing/pay', { body: {}, auth: 'fleet', key }); }
 }
 
+/** Sample money each new demo account starts with: MWK 50,000. */
+const WELCOME_CREDIT = 5_000_000;
+const ACCOUNTS_KEY = 'peya.accounts';
+
+/** Demo accounts live only on this device: name, number, network and a hash of the PIN, never the PIN itself. */
+function savedAccounts(): User[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) ?? '[]');
+    return Array.isArray(list) ? list.filter((u) => u && typeof u.id === 'string' && typeof u.phone === 'string' && typeof u.pinHash === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveAccount(u: User): void {
+  try {
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify([...savedAccounts().filter((x) => x.id !== u.id), u]));
+  } catch {
+    // Private browsing or storage full: the account still works until the page closes.
+  }
+}
+
 /** Demo mode: the real business logic, running in the tab on sample data. Nothing leaves the browser. */
 class LocalClient implements PeyaClient {
   readonly mode = 'demo' as const;
-  private svc: Promise<PeyaService> = createDemoService();
+  private svc: Promise<PeyaService> = createDemoService().then((s) => {
+    // Accounts made on this device come back after a reload, with fresh sample money.
+    for (const u of savedAccounts()) s.restoreUser(u, { welcomeCredit: WELCOME_CREDIT });
+    return s;
+  });
   private userId = '';
   private merchantId = '';
 
@@ -255,6 +290,14 @@ class LocalClient implements PeyaClient {
   async signIn(phone: string, pin: string) {
     return this.run((s) => {
       this.userId = s.authenticate(phone, pin).id;
+      return s.wallet(this.userId);
+    });
+  }
+  async register(name: string, phone: string, pin: string) {
+    return this.run((s) => {
+      const user = s.register({ name, phone, pin }, { welcomeCredit: WELCOME_CREDIT });
+      saveAccount(user);
+      this.userId = user.id;
       return s.wallet(this.userId);
     });
   }

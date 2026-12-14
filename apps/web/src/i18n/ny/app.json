@@ -166,5 +166,16 @@
   "{base} per unit": "{base} pa ndalama imodzi",
   "{name} (linked)": "{name} (yolumikizidwa)",
   "{name} receives": "{name} alandira",
-  "{price} per {asset}": "{price} pa {asset} imodzi"
+  "{price} per {asset}": "{price} pa {asset} imodzi",
+  "Choose a PIN (4 to 6 digits)": "Sankhani PIN (manambala 4 mpaka 6)",
+  "Create account": "Tsegulani akaunti",
+  "Creating…": "Tikutsegula…",
+  "Demo credit": "Ndalama zoyesera",
+  "Demo: your account is saved on this phone or browser only, and starts with MWK 50,000 of sample money.": "Yoyesera: akaunti yanu imasungidwa pa foni kapena msakatuli uwu wokha, ndipo imayamba ndi ndalama zoyesera MWK 50,000.",
+  "For Malawian numbers (+265 Airtel or TNM).": "Ndi ya manambala a ku Malawi (+265 Airtel kapena TNM).",
+  "New accounts start with MWK 50,000 of sample money.": "Akaunti zatsopano zimayamba ndi ndalama zoyesera MWK 50,000.",
+  "Or create your own account.": "Kapena tsegulani akaunti yanu.",
+  "The two PINs are different": "Ma PIN awiriwa sakufanana",
+  "Type the PIN again": "Lembaninso PIN",
+  "Your name": "Dzina lanu"
 }

@@ -81,16 +81,28 @@ export function Mobile({ start = 'home' }: { start?: 'home' | 'social' } = {}) {
 }
 
 function SignIn({ onDone }: { onDone: (w: WalletView) => void }) {
+  const [mode, setMode] = useState<'signin' | 'register'>('signin');
+  const [name, setName] = useState('');
   const [phone, setPhone] = useState('0991234567');
   const [pin, setPin] = useState(client.mode === 'demo' ? '1234' : '');
+  const [pin2, setPin2] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const registering = mode === 'register';
+  const switchTo = (m: 'signin' | 'register') => {
+    setMode(m);
+    setError('');
+    setPin(m === 'signin' && client.mode === 'demo' ? '1234' : '');
+    setPin2('');
+    if (m === 'register') setPhone('');
+  };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (registering && pin !== pin2) return setError('The two PINs are different');
     setBusy(true);
     setError('');
     try {
-      onDone(await client.signIn(phone, pin));
+      onDone(registering ? await client.register(name, phone, pin) : await client.signIn(phone, pin));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -106,11 +118,24 @@ function SignIn({ onDone }: { onDone: (w: WalletView) => void }) {
           <h1>MobiPeya</h1>
           <p className="muted" style={{ margin: 0, textAlign: 'center' }}>{t("Pay by QR, see every fee first, track today's rates and hold crypto on a test network.")}</p>
         </div>
-        <label className="field">{t('Phone number')}<input className="input" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-        <label className="field">{t('PIN')}<input className="input" type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} /></label>
+        <div className="seg" role="tablist" style={{ justifyContent: 'center' }}>
+          <button type="button" role="tab" aria-selected={!registering} className={`chip ${!registering ? 'on' : ''}`} onClick={() => switchTo('signin')}>{t('Sign in')}</button>
+          <button type="button" role="tab" aria-selected={registering} className={`chip ${registering ? 'on' : ''}`} onClick={() => switchTo('register')}>{t('Create account')}</button>
+        </div>
+        {registering && <label className="field">{t('Your name')}<input className="input" autoComplete="name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} /></label>}
+        <label className="field">{t('Phone number')}<input className="input" inputMode="tel" autoComplete="tel" placeholder={registering ? '0999 123 456' : undefined} value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+        <label className="field">{registering ? t('Choose a PIN (4 to 6 digits)') : t('PIN')}<input className="input" type="password" inputMode="numeric" autoComplete={registering ? 'new-password' : 'current-password'} maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} /></label>
+        {registering && <label className="field">{t('Type the PIN again')}<input className="input" type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} value={pin2} onChange={(e) => setPin2(e.target.value)} /></label>}
         {error && <div className="error" role="alert">{t(error)}</div>}
-        <button className="btn" disabled={busy}>{busy ? t('Signing in…') : t('Sign in')}</button>
-        {client.mode === 'demo' && <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>{t('Demo users: 0991234567, 0881234567 or 0997654321, PIN 1234.')}</p>}
+        <button className="btn" disabled={busy || (registering && (!name.trim() || !phone || pin.length < 4 || !pin2))}>
+          {busy ? (registering ? t('Creating…') : t('Signing in…')) : registering ? t('Create account') : t('Sign in')}
+        </button>
+        {registering && (
+          <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>
+            {t('For Malawian numbers (+265 Airtel or TNM).')} {client.mode === 'demo' ? t('Demo: your account is saved on this phone or browser only, and starts with MWK 50,000 of sample money.') : t('New accounts start with MWK 50,000 of sample money.')}
+          </p>
+        )}
+        {!registering && client.mode === 'demo' && <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>{t('Demo users: 0991234567, 0881234567 or 0997654321, PIN 1234.')} {t('Or create your own account.')}</p>}
         <a href="#/dashboard" className="small" style={{ textAlign: 'center' }}>{t('Merchant dashboard')} ›</a>
       </form>
     </div>
@@ -228,7 +253,7 @@ function TxnRow({ txn, me }: { txn: Txn; me: string }) {
     merchant_payment: t('QR payment'), p2p: out ? t('Sent') : t('Received'), cash_out: t('Cash out'), cash_in: t('Cash in'),
     crypto_send: t('Crypto sent'), crypto_receive: t('Crypto received'), crypto_buy: t('Bought crypto'), crypto_sell: t('Sold crypto'), settlement: t('Settlement'),
     ride_payment: txn.reference.startsWith('DLV') ? t('Delivery') : t('Ride'), ride_payout: t('Trip earnings'), ride_refund: t('Refund'), fleet_billing: t('Fleet plan'), shop_order: t('Shop order'), shop_refund: t('Order refund'),
-    bill_payment: t('Bill payment'), claim_payout: t('Insurance claim paid'), social_bonus: t('Ticheze bonus'),
+    bill_payment: t('Bill payment'), claim_payout: t('Insurance claim paid'), social_bonus: t('Ticheze bonus'), welcome_credit: t('Demo credit'),
   };
   const credit = txn.kind === 'crypto_buy' ? true : txn.kind === 'crypto_sell' ? false : !out;
   return (
