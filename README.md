@@ -97,7 +97,6 @@ All amounts are whole numbers of minor units (tambala for MWK; 6 decimals for US
 | `POST /api/social/pages`, `/api/social/pages/:id/confirm` | user | Start a business page `{name, handle, district, category, email}` (`.mw` email); confirm `{code}` |
 | `POST /api/social/bonus/claim` | user | Pay an account's points into the wallet `{accountId}` |
 | `GET /api/social/pulse` | user | Anonymised activity by district, topic and tag, and median market prices, and languages by region and district |
-| `POST /api/social/language` | user | Which language a piece of text is in `{text}` |
 | `POST /api/social/language` | user | Which language a piece of text is in (`{ text }`) |
 | `POST /api/merchant/session` | | Merchant sign in `{merchantId, pin}` |
 | `GET /api/merchant/summary` | merchant | Dashboard figures |
