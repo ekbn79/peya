@@ -1,5 +1,7 @@
 import {
   createDemoSocial,
+  upcomingEvents,
+  type DetectedEvent,
   type BonusClaim,
   type BonusSummary,
   type PeyaService,
@@ -104,3 +106,15 @@ function local(c: Local): SocialClient {
 
 export const social: SocialClient =
   client.mode === 'live' ? http((client as unknown as { call: Call }).call.bind(client)) : local(client as unknown as Local);
+
+/** Read-only posts and events for the Ticheze Malawi website: no sign-in needed. */
+export const publicSocial: { feed(): Promise<PostView[]>; events(): Promise<DetectedEvent[]> } =
+  client.mode === 'live'
+    ? {
+        feed: () => (client as unknown as { call: Call }).call('/api/social/public/feed?limit=100'),
+        events: () => (client as unknown as { call: Call }).call('/api/social/public/events'),
+      }
+    : {
+        feed: () => (client as unknown as { withService<T>(fn: (s: PeyaService) => T): Promise<T> }).withService((s) => soc(s).publicFeed({ limit: 100 })),
+        events: () => (client as unknown as { withService<T>(fn: (s: PeyaService) => T): Promise<T> }).withService((s) => upcomingEvents(soc(s).publicFeed({ limit: 100 }), new Date())),
+      };

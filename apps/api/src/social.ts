@@ -1,5 +1,5 @@
 import type { Express, Request, RequestHandler, Response } from 'express';
-import { detectLanguage, PeyaError, type SocialService } from '@peya/core';
+import { detectLanguage, PeyaError, upcomingEvents, type SocialService } from '@peya/core';
 import { body, int, str } from './app';
 
 interface Deps {
@@ -12,7 +12,7 @@ interface Deps {
 
 const TABS = ['for_you', 'following', 'district'] as const;
 
-/** Ticheze Malawi: feed, stories, business pages, bonus and Malawi pulse. Every route needs a user session. */
+/** Ticheze Malawi: feed, stories, business pages, bonus and Malawi pulse. Every route needs a user session, except /api/social/public/* for the website. */
 export function registerSocialRoutes(app: Express, { social, principal, route, idem }: Deps) {
   const opt = (v: unknown, name: string, max: number) => (v === undefined || v === '' ? undefined : str(v, name, max));
   const photos = (v: unknown): string[] => {
@@ -21,6 +21,15 @@ export function registerSocialRoutes(app: Express, { social, principal, route, i
     return v as string[];
   };
   const id = (req: Request) => String(req.params.id).slice(0, 40);
+
+  // Read-only, no sign-in: the Ticheze Malawi website shows these to anyone.
+  app.get('/api/social/public/feed', route((req) => social.publicFeed({
+    district: opt(req.query.district, 'district', 20),
+    category: opt(req.query.category, 'category', 20),
+    tag: opt(req.query.tag, 'tag', 31),
+    limit: req.query.limit === undefined ? undefined : int(req.query.limit, 'limit'),
+  })));
+  app.get('/api/social/public/events', route(() => upcomingEvents(social.publicFeed({ limit: 100 }), new Date())));
 
   app.get('/api/social/me', route((req) => social.me(principal(req))));
   app.post('/api/social/join', route((req) => {

@@ -8,6 +8,7 @@ import mobility from './ny/mobility.json';
 import motoring from './ny/motoring.json';
 import { NY_PATTERNS } from './ny/patterns';
 import ticheze from './ny/ticheze.json';
+import website from './ny/website.json';
 
 /**
  * Languages for the whole app. English text is the key: write t('Send money')
@@ -24,7 +25,7 @@ type Dict = Record<string, string>;
 export type Pattern = [RegExp, string];
 
 const DICTS: Record<Exclude<Lang, 'en'>, Dict> = {
-  ny: { ...core, ...app, ...mobility, ...motoring, ...fleet, ...merchant, ...ticheze, ...language },
+  ny: { ...core, ...app, ...mobility, ...motoring, ...fleet, ...merchant, ...ticheze, ...language, ...website },
 };
 const PATTERNS: Record<Exclude<Lang, 'en'>, Pattern[]> = { ny: [...NY_PATTERNS] };
 

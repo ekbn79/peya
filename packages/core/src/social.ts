@@ -315,6 +315,9 @@ export function toHandle(raw: string): string {
   return `${base}.mw`;
 }
 
+/** Not a real user id: the website reads the public feed as nobody in particular. */
+const PUBLIC_VIEWER = '__public__';
+
 export class SocialService {
   private profiles = new Map<string, SocialProfile>();
   private posts: SocialPost[] = [];
@@ -506,6 +509,11 @@ export class SocialService {
       .reverse()
       .slice(0, Math.min(opts.limit ?? 50, 100))
       .map((p) => this.view(p, userId));
+  }
+
+  /** Live posts for people who are not signed in (the Ticheze Malawi website). Read-only. */
+  publicFeed(opts: { district?: string; category?: string; tag?: string; limit?: number } = {}): PostView[] {
+    return this.feed(PUBLIC_VIEWER, { ...opts, district: opts.district, tab: opts.district ? 'district' : undefined });
   }
 
   storyGroups(userId: string): StoryGroup[] {

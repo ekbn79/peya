@@ -6,6 +6,10 @@ import type { Pattern } from '..';
  * dictionary is translated too. Exact entries in the JSON files win over these.
  */
 export const NY_PATTERNS: Pattern[] = [
+  // Ticheze Malawi website: event clues and search notes.
+  [/^Every (\w+)$/, '$1 lililonse'],
+  [/^(\d{1,2}) (\w+)$/, '$1 $2'],
+  [/^in (.+)$/, 'ku $1'],
   [/^(.+) charge$/, "Ndalama yolipiritsa ya $1"],
   [/^(\w+) conversion fee$/, "Ndalama yolipiritsa posintha $1"],
   [/^Conversion fee \((\w+) to (\w+)\)$/, "Ndalama yolipiritsa posintha $1 kukhala $2"],

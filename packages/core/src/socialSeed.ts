@@ -16,6 +16,10 @@ export function sampleSocial(now: () => Date = () => new Date()): SocialSeed {
     id, kind: 'business', handle, name, district, bio, businessCategory: category, verifiedBy: `Email at ${domain}`, verified: true, joinedAt: ago(days), hue,
   });
 
+  // An event date about a week out, written the way people write it ("20 December").
+  const soon = new Date(t + 6 * 24 * 3600_000);
+  const soonText = `${soon.getDate()} ${soon.toLocaleString('en-GB', { month: 'long' })}`;
+
   return {
     poolBudget: 500_000_000, // MWK 5,000,000 a month in the demo
     poolSponsor: 'MobiPeya and partner businesses (sample)',
@@ -37,6 +41,8 @@ export function sampleSocial(now: () => Date = () => new Date()): SocialSeed {
       person('prf_zainab', 'zainab.mw', 'Zainab A.', 'Machinga', 'Small shop in Liwonde.', 55, 340),
       business('biz_kwacha', 'kwachamarket.mw', 'Kwacha Market (sample)', 'Lilongwe', 'Groceries', 'Fresh groceries delivered with MobiPeya.', 'kwachamarket.co.mw', 200, 150),
       business('biz_lakeshore', 'lakeshorelodge.mw', 'Lakeshore Lodge (sample)', 'Salima', 'Tourism', 'Rooms and boat trips on the lake.', 'lakeshorelodge.mw', 150, 190),
+      business('biz_lilongwelive', 'lilongwelive.mw', 'Lilongwe Live Events (sample)', 'Lilongwe', 'Events', 'Concerts, festivals and shows. Tickets with MobiPeya.', 'lilongwelive.mw', 140, 10),
+      business('biz_trails', 'malawitrails.mw', 'Malawi Trails Tours (sample)', 'Zomba', 'Tourism', 'Guided walks on Zomba Plateau and trips to Liwonde.', 'malawitrails.co.mw', 160, 130),
       business('biz_farmfresh', 'farmfresh.mw', 'FarmFresh Online (sample)', 'Dedza', 'Farming', 'Produce straight from farms in Dedza and Ntcheu.', 'farmfresh.co.mw', 180, 110),
     ],
     posts: [
@@ -64,6 +70,11 @@ export function sampleSocial(now: () => Date = () => new Date()): SocialSeed {
       { authorId: 'biz_farmfresh', hoursAgo: 10, district: 'Dedza', category: 'jobs', photos: ['scene:tea'], text: 'Hiring 6 seasonal pickers in Dedza for December. Paid weekly into MobiPeya. Message this page to apply. #jobs', likes: ['prf_chikondi', 'prf_yamikani'] },
       { authorId: 'prf_yamikani', hoursAgo: 8, district: 'Lilongwe', category: 'sport', photos: ['scene:football'], text: 'Great match at Civo stadium today! The crowd was loud from start to finish. #football', likes: ['prf_thandiwe', 'prf_tamanda'] },
       { authorId: 'prf_alinafe', hoursAgo: 6, district: 'Blantyre', category: 'health', photos: [], text: 'Reminder: under-five clinic at the health centre is on Thursdays from 8. Bring the health passport. #health', likes: ['prf_mphatso', 'prf_tamanda', 'prf_thandiwe'] },
+      // Event posts: the Ticheze Malawi website finds these and lets people pay for tickets with MobiPeya.
+      { authorId: 'biz_lakeshore', hoursAgo: 5, district: 'Salima', category: 'tourism', photos: ['scene:lake'], text: 'Beach music night at Senga Bay this Saturday from 6pm. Tickets MWK 10,000 at the gate or pay with MobiPeya. #events #lakemalawi', likes: ['prf_kondwani', 'prf_thandiwe'] },
+      { authorId: 'biz_lilongwelive', hoursAgo: 4, district: 'Lilongwe', category: 'culture', photos: [], text: `Gospel concert at Civo Stadium on ${soonText} at 2pm. Tickets K5,000, pay with MobiPeya. #events`, likes: ['prf_yamikani', 'prf_thandiwe', 'prf_alinafe'] },
+      { authorId: 'biz_lilongwelive', hoursAgo: 2, district: 'Lilongwe', category: 'culture', photos: [], text: "Chikondwerero cha chikhalidwe ku Lilongwe Loweruka lino nthawi ya 9 m'mawa. Matikiti ndi K3,000, lipirani ndi MobiPeya. #zochitika", likes: ['prf_wezi', 'prf_chikondi'] },
+      { authorId: 'biz_trails', hoursAgo: 7, district: 'Zomba', category: 'tourism', photos: ['scene:mountain'], text: 'Guided walk on Zomba Plateau this Sunday at 7am, MWK 15,000 per person with transport from Zomba town. Book with MobiPeya. #visitmalawi', likes: ['prf_mphatso', 'prf_alinafe'] },
       { authorId: 'biz_kwacha', hoursAgo: 3, district: 'Lilongwe', category: 'business', photos: ['scene:city'], text: 'Free delivery in Area 47 and Area 49 this weekend on orders over MWK 20,000. Pay with MobiPeya QR. #deals', likes: ['prf_thandiwe', 'prf_yamikani'] },
     ],
     stories: [
