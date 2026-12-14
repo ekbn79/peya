@@ -86,7 +86,8 @@ export function Mobile({ start = 'home', payload }: { start?: 'home' | 'social' 
   );
 }
 
-function SignIn({ onDone, paying }: { onDone: (w: WalletView) => void; paying?: boolean }) {
+/** Sign in or create an account. embedded: inside the Ticheze Malawi website rather than as the app's own screen. */
+export function SignIn({ onDone, paying, embedded }: { onDone: (w: WalletView) => void; paying?: boolean; embedded?: boolean }) {
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('0991234567');
@@ -116,13 +117,13 @@ function SignIn({ onDone, paying }: { onDone: (w: WalletView) => void; paying?: 
     }
   };
   return (
-    <div className="phone">
-      <div className="lang-corner"><LangSwitch /></div>
+    <div className={embedded ? 'card site-signin' : 'phone'}>
+      {!embedded && <div className="lang-corner"><LangSwitch /></div>}
       <form className="screen" onSubmit={submit} style={{ justifyContent: 'center' }}>
         <div className="stack" style={{ alignItems: 'center', gap: 14 }}>
-          <img src={`${import.meta.env.BASE_URL}icon.svg`} width={72} height={72} alt="" />
-          <h1>MobiPeya</h1>
-          <p className="muted" style={{ margin: 0, textAlign: 'center' }}>{paying ? t('Sign in to finish your payment. You will see the amount and every fee before you pay.') : t("Pay by QR, see every fee first, track today's rates and hold crypto on a test network.")}</p>
+          {embedded ? <span className="tcz-logo" aria-hidden="true">t</span> : <img src={`${import.meta.env.BASE_URL}icon.svg`} width={72} height={72} alt="" />}
+          <h1>{embedded ? t('Join Ticheze Malawi') : 'MobiPeya'}</h1>
+          <p className="muted" style={{ margin: 0, textAlign: 'center' }}>{embedded ? t('Sign in with your MobiPeya number, or create an account. Share photos and stories, explore Malawi, and earn bonus points paid into your MobiPeya wallet.') : paying ? t('Sign in to finish your payment. You will see the amount and every fee before you pay.') : t("Pay by QR, see every fee first, track today's rates and hold crypto on a test network.")}</p>
         </div>
         <div className="seg" role="tablist" style={{ justifyContent: 'center' }}>
           <button type="button" role="tab" aria-selected={!registering} className={`chip ${!registering ? 'on' : ''}`} onClick={() => switchTo('signin')}>{t('Sign in')}</button>
@@ -142,8 +143,8 @@ function SignIn({ onDone, paying }: { onDone: (w: WalletView) => void; paying?: 
           </p>
         )}
         {!registering && client.mode === 'demo' && <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>{t('Demo users: 0991234567, 0881234567 or 0997654321, PIN 1234.')} {t('Or create your own account.')}</p>}
-        <a href="#/dashboard" className="small" style={{ textAlign: 'center' }}>{t('Merchant dashboard')} ›</a>
-        <a href="#/malawi" className="small" style={{ textAlign: 'center' }}>{t('Ticheze Malawi website: events and places near you')} ›</a>
+        {!embedded && <a href="#/dashboard" className="small" style={{ textAlign: 'center' }}>{t('Merchant dashboard')} ›</a>}
+        {!embedded && <a href="#/malawi" className="small" style={{ textAlign: 'center' }}>{t('Ticheze Malawi website: events and places near you')} ›</a>}
       </form>
     </div>
   );

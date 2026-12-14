@@ -701,3 +701,55 @@ export function paymentRequest(to: { id: string; name: string; city: string; mcc
     reference: reference?.replace(/[^A-Za-z0-9 -]/g, '').slice(0, 25) || undefined,
   });
 }
+
+// ---------- help writing a post ----------
+
+export interface CaptionInput {
+  category: PostCategory;
+  district: District;
+  /** A place or event the post is about, if any. */
+  about?: string;
+  lang: 'en' | 'ny';
+}
+
+const CAPTIONS: Record<'en' | 'ny', Partial<Record<PostCategory, string[]>> & { default: string[] }> = {
+  en: {
+    tourism: ['Spent the day at {about}. Malawi, you are beautiful! #visitmalawi', 'If you are in {district} this weekend, {about} is worth the trip. #visitmalawi', 'Views from {about} today. Who has been here? #warmheartofafrica'],
+    culture: ['Going to {about}? See you there! #events #{tag}', 'Proud of our culture in {district}. {about} was something special.'],
+    sport: ['Match day! Heading to {about}. Who is coming? #football', 'Great energy at {about} in {district} today.'],
+    health: ['Good to know: {about} in {district}. Share with someone who needs it. #health', 'Thank you to the nurses and doctors at {about}. #health'],
+    education: ['{about} in {district}: proud of our students and teachers. #education', 'Exam season tips from {district}: start early and rest well. #education'],
+    business: ['New in {district}: {about}. Pay with MobiPeya QR. #supportlocal', 'Support local! Visit {about} in {district}. #supportlocal'],
+    prices: ['Prices in {district} today: (item) is MWK (price) a (unit). #prices'],
+    farming: ['Update from the farm in {district}: (what you planted or harvested). #farming'],
+    default: ['Life in {district} today. #{tag}', 'Something good from {district}: {about}. #ticheze'],
+  },
+  ny: {
+    tourism: ['Ndakhala tsiku lonse ku {about}. Malawi ndi wokongola! #visitmalawi', 'Ngati muli ku {district} kumapeto kwa sabata, pitani ku {about}. #visitmalawi', 'Zithunzi za ku {about} lero. Ndani anafikako? #warmheartofafrica'],
+    culture: ['Mukupita ku {about}? Tikumana kumeneko! #zochitika', 'Ndimanyadira chikhalidwe chathu cha ku {district}. {about} zinali zabwino kwambiri.'],
+    sport: ['Lero ndi tsiku la mpira! Ndikupita ku {about}. Ndani akubwera? #mpira', 'Chisangalalo chachikulu ku {about} lero.'],
+    health: ['Dziwani: {about} ku {district}. Gawanani ndi amene akufunika. #thanzi', 'Zikomo kwa anamwino ndi madokotala a ku {about}. #thanzi'],
+    education: ['{about} ku {district}: tikunyadira ophunzira ndi aphunzitsi athu. #maphunziro', 'Malangizo a mayeso ochokera ku {district}: yambani msanga ndipo mupume bwino.'],
+    business: ['Chatsopano ku {district}: {about}. Lipirani ndi MobiPeya QR. #thandizanimalonda', 'Thandizani mabizinesi a kwathu! Pitani ku {about}. #thandizanimalonda'],
+    prices: ['Mitengo ku {district} lero: (katundu) ndi MWK (mtengo) pa (muyeso). #prices'],
+    farming: ['Nkhani za kumunda ku {district}: (zomwe mwabzala kapena kukolola). #ulimi'],
+    default: ['Moyo wa ku {district} lero. #{tag}', 'Zabwino zochokera ku {district}: {about}. #ticheze'],
+  },
+};
+
+/**
+ * Starting points for a post, written on the device. The writer edits them;
+ * a post earns bonus points only once real people like or comment on it.
+ */
+export function suggestCaptions(input: CaptionInput): string[] {
+  const set = CAPTIONS[input.lang];
+  const list = set[input.category] ?? set.default;
+  const tag = input.district.toLowerCase().replace(/\s+/g, '');
+  const about = input.about?.replace(/\s*\(sample\)/i, '').trim();
+  return list
+    .filter((s) => about || !s.includes('{about}'))
+    .map((s) => s.replace(/\{about\}/g, about ?? '').replace(/\{district\}/g, input.district).replace(/\{tag\}/g, tag))
+    .concat(about ? [] : set.default.filter((s) => !s.includes('{about}')).map((s) => s.replace(/\{district\}/g, input.district).replace(/\{tag\}/g, tag)))
+    .filter((s, i, a) => a.indexOf(s) === i)
+    .slice(0, 3);
+}

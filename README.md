@@ -163,7 +163,7 @@ This prototype keeps state in memory and resets on restart. Before real money:
 
 ## Ticheze Malawi website
 
-A browser version of Ticheze Malawi that anyone can open without the wallet:
+The full Ticheze Malawi social space in a browser (feed, photo posts, stories, likes, comments, business pages, Malawi pulse and bonus points paid into the MobiPeya wallet, after signing in or creating an account), with exploring Malawi beside it. "Share on Ticheze" on any event or place starts a post, and "Help me write" suggests captions in English or Chichewa. Anyone can browse without signing in:
 `https://ekbn79.github.io/peya/ticheze/` (or `#/malawi` on the app). It shows:
 
 - **Events** found automatically in Ticheze posts (English and Chichewa): what, when, where and the price, with how sure the detector is.
