@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMMUNITY_RULES, createDemoCommunity, createDemoService, insideCommunity, TRACKER_FEES } from '../src';
+import { COMMUNITY_RULES, createDemoCommunity, createDemoService, insideCommunity, normalizePlate, TRACKER_FEES } from '../src';
 
 let clock = new Date('2026-12-14T08:00:00Z').getTime();
 const now = () => new Date(clock);
@@ -129,7 +129,7 @@ describe('child and asset tracking', () => {
 
   it('shows a tracker only to the person who registered it', async () => {
     const { com } = await setup();
-    expect(com.myTrackers('usr_thandiwe').map((t) => t.id)).toEqual(['trk_s1', 'trk_s2']);
+    expect(com.myTrackers('usr_thandiwe').map((t) => t.id)).toEqual(['trk_s1', 'trk_s2', 'trk_s3']);
     expect(com.myTrackers('usr_james')).toEqual([]);
     expect(() => com.tracker('usr_james', 'trk_s1')).toThrow(/not found/);
     expect(() => com.raiseAlert('usr_james', 'trk_s1', '')).toThrow(/not found/);
@@ -157,6 +157,23 @@ describe('child and asset tracking', () => {
     expect(r.txn.kind).toBe('tracker_registration');
     expect(r.tracker.regNumber).toMatch(/^MPT-/);
     expect(svc.wallet('usr_thandiwe').balances.find((b) => b.asset === 'MWK')!.balance).toBe(before - TRACKER_FEES.asset);
+  });
+
+  it('registers cars and other vehicles with a number plate', async () => {
+    const { com } = await setup();
+    expect(normalizePlate('ll4821')).toBe('LL 4821');
+    expect(normalizePlate('mz 1234 a')).toBe('MZ 1234 A');
+    expect(normalizePlate('hello')).toBeUndefined();
+    const truck = com.registerAsset('usr_james', { label: 'White Isuzu truck', assetType: 'truck', plate: 'bt 9001', communityId: undefined, home: { lat: -15.78, lng: 35.0 } });
+    expect(truck.tracker.plate).toBe('BT 9001');
+    expect(() => com.registerAsset('usr_james', { label: 'Goats', assetType: 'livestock', plate: 'BT 1', home: { lat: -15.78, lng: 35.0 } })).toThrow(/number plates/);
+    expect(() => com.registerAsset('usr_james', { label: 'Car', assetType: 'car', plate: '12-ab', home: { lat: -15.78, lng: 35.0 } })).toThrow(/like LL 4821/);
+    // Someone else's plate can't be claimed.
+    expect(() => com.registerAsset('usr_james', { label: 'Corolla', assetType: 'car', plate: 'LL 4821', home: { lat: -15.78, lng: 35.0 } })).toThrow(/already registered/);
+    const car = com.tracker('usr_thandiwe', 'trk_s3');
+    expect(car).toMatchObject({ assetType: 'car', plate: 'LL 4821' });
+    const { update } = com.raiseAlert('usr_thandiwe', 'trk_s3', 'Taken from outside the house at night.');
+    expect(update?.title).toBe('Stolen: Silver Toyota Corolla (LL 4821, MPT-04103)');
   });
 
   it('raises a missing-child alert to the community and sends it to the desk, then clears it', async () => {

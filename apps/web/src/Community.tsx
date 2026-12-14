@@ -7,12 +7,15 @@ import {
   COMMUNITY_RULES,
   DISTRICTS,
   NATIONAL_CATEGORIES,
+  PLATED_TYPES,
   UPDATE_CATEGORIES,
   UPDATE_CATEGORY_LABEL,
   formatMoney,
   insideCommunity,
   type Announcement,
   type AssetType,
+  type Compliance,
+  type VehicleClass,
   type CommunityHome,
   type CommunityKind,
   type CommunityUpdate,
@@ -30,6 +33,7 @@ import {
 import { DEFAULT_LOCATION, newKey } from './api';
 import { announcements, community } from './communityApi';
 import { loadPlaces } from './discoverApi';
+import { motoring } from './motoringApi';
 import { MapView, type MapMarker } from './map';
 import { publicSocial } from './socialApi';
 import { Icon, useLoad, type IconName } from './ui';
@@ -53,7 +57,7 @@ const CATEGORY_ICON: Record<UpdateCategory, IconName> = {
 };
 
 /** Community spaces: local updates, services, police contacts, events and market, and child and asset tracking. */
-export function Community({ wallet, onPaid, onBack }: { wallet: WalletView; onPaid: () => void; onBack: () => void }) {
+export function Community({ wallet, onPaid, onBack, onMotoring }: { wallet: WalletView; onPaid: () => void; onBack: () => void; onMotoring?: () => void }) {
   const [view, setView] = useState<View>({ v: 'home' });
   const [tick, setTick] = useState(0);
   const home = useLoad(() => community.home(), [tick]);
@@ -76,7 +80,7 @@ export function Community({ wallet, onPaid, onBack }: { wallet: WalletView; onPa
       {view.v === 'join' && find(view.id) && <Join c={find(view.id)!} onDone={() => { refresh(); go({ v: 'space', id: view.id }); }} />}
       {view.v === 'register' && <Register onDone={(c) => { refresh(); go({ v: 'space', id: c.id }); }} />}
       {view.v === 'trackers' && <Trackers go={go} />}
-      {view.v === 'tracker' && <TrackerDetail id={view.id} onGone={() => go({ v: 'trackers' })} />}
+      {view.v === 'tracker' && <TrackerDetail id={view.id} onGone={() => go({ v: 'trackers' })} onMotoring={onMotoring} />}
       {view.v === 'addChild' && <AddChild h={h} onDone={(tr) => go({ v: 'tracker', id: tr.id })} />}
       {view.v === 'addAsset' && <AddAsset h={h} wallet={wallet} onDone={(tr) => { onPaid(); go({ v: 'tracker', id: tr.id }); }} />}
     </div>
@@ -630,11 +634,11 @@ function trackerMarker(tr: TrackerLive, onClick?: () => void): MapMarker | undef
   const lost = tr.status === 'missing' || tr.status === 'stolen';
   return {
     id: tr.id,
-    kind: tr.kind === 'child' ? 'me' : tr.assetType === 'vehicle' ? 'car' : tr.assetType === 'motorbike' ? 'kabaza' : tr.assetType === 'bicycle' ? 'bicycle' : 'poi',
-    glyph: tr.kind === 'asset' && !['vehicle', 'motorbike', 'bicycle'].includes(tr.assetType ?? '') ? tr.label.slice(0, 1).toUpperCase() : undefined,
+    kind: tr.kind === 'child' ? 'me' : tr.assetType === 'car' ? 'car' : tr.assetType === 'minibus' || tr.assetType === 'truck' ? 'van' : tr.assetType === 'motorbike' ? 'kabaza' : tr.assetType === 'bicycle' ? 'bicycle' : 'poi',
+    glyph: tr.kind === 'asset' && !['car', 'minibus', 'truck', 'motorbike', 'bicycle'].includes(tr.assetType ?? '') ? tr.label.slice(0, 1).toUpperCase() : undefined,
     lat: tr.position.lat,
     lng: tr.position.lng,
-    label: tr.kind === 'child' ? tr.label : tr.regNumber,
+    label: tr.kind === 'child' ? tr.label : tr.plate ?? tr.regNumber,
     color: lost ? '#ff7a7a' : undefined,
     title: tr.label,
     onClick,
@@ -667,7 +671,7 @@ function Trackers({ go }: { go: (v: View) => void }) {
         <button key={tr.id} className="list-item" style={{ border: 0, textAlign: 'left', width: '100%', color: 'inherit' }} onClick={() => go({ v: 'tracker', id: tr.id })}>
           <div className="avatar"><Icon name={tr.kind === 'child' ? 'people' : 'box'} size={18} /></div>
           <div className="stack" style={{ gap: 0, flex: 1 }}>
-            <strong>{tr.label}{tr.childAge ? `, ${tr.childAge}` : ''}</strong>
+            <strong>{tr.label}{tr.childAge ? `, ${tr.childAge}` : ''}{tr.plate ? ` · ${tr.plate}` : ''}</strong>
             <span className="muted small">{statusText(tr)}</span>
           </div>
           <span className={`pill ${tr.status === 'missing' || tr.status === 'stolen' || tr.status === 'awaiting_pairing' ? 'warn' : ''}`}>{tr.kind === 'child' ? t('Child') : t(ASSET_TYPE_LABEL[tr.assetType!])}</span>
@@ -675,13 +679,14 @@ function Trackers({ go }: { go: (v: View) => void }) {
       ))}
       <div className="row">
         <button className="btn" onClick={() => go({ v: 'addChild' })}>{t('Add a child')}</button>
-        <button className="btn ghost" onClick={() => go({ v: 'addAsset' })}>{t('Add an asset')}</button>
+        <button className="btn ghost" onClick={() => go({ v: 'addAsset' })}>{t('Add a vehicle or asset')}</button>
       </div>
+      <a className="small" style={{ textAlign: 'center' }} href={`${import.meta.env.BASE_URL}#/fleet`}>{t('Run several vehicles for a business? Use fleet tracking')} ›</a>
     </>
   );
 }
 
-function TrackerDetail({ id, onGone }: { id: string; onGone: () => void }) {
+function TrackerDetail({ id, onGone, onMotoring }: { id: string; onGone: () => void; onMotoring?: () => void }) {
   const tick = useTicking(4000);
   const [changed, setChanged] = useState(0);
   const tr = useLoad(() => community.tracker(id), [id, tick, changed]);
@@ -713,8 +718,9 @@ function TrackerDetail({ id, onGone }: { id: string; onGone: () => void }) {
     <>
       <div className="stack" style={{ gap: 4 }}>
         <h1>{x.label}{x.childAge ? `, ${x.childAge}` : ''}</h1>
-        <span className="muted small">{x.kind === 'child' ? t('Child') : t(ASSET_TYPE_LABEL[x.assetType!])} · {t('Registration {reg}', { reg: x.regNumber })}</span>
+        <span className="muted small">{x.kind === 'child' ? t('Child') : t(ASSET_TYPE_LABEL[x.assetType!])}{x.plate ? ` · ${x.plate}` : ''} · {t('Registration {reg}', { reg: x.regNumber })}</span>
       </div>
+      {x.plate && <RoadStatus plate={x.plate} onMotoring={onMotoring} />}
 
       {x.status === 'awaiting_pairing' && (
         <section className="stack">
@@ -822,21 +828,29 @@ function AddChild({ h, onDone }: { h: CommunityHome; onDone: (tr: TrackerLive) =
   );
 }
 
+const CLASS_TO_TYPE: Record<VehicleClass, AssetType> = { private_car: 'car', minibus: 'minibus', light_goods: 'truck', heavy_goods: 'truck', motorcycle: 'motorbike' };
+
 function AddAsset({ h, wallet, onDone }: { h: CommunityHome; wallet: WalletView; onDone: (tr: TrackerLive) => void }) {
   const active = h.mine.filter((c) => c.my?.status === 'active' && c.status === 'registered');
   const [label, setLabel] = useState('');
-  const [assetType, setType] = useState<AssetType>('motorbike');
+  const [assetType, setType] = useState<AssetType>('car');
+  const [plate, setPlate] = useState('');
   const [communityId, setCommunityId] = useState(active[0]?.id ?? '');
   const [key] = useState(newKey);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const mine = useLoad(() => motoring.overview(), []);
+  const tracked = useLoad(() => community.trackers(), []);
+  const already = new Set((tracked.data ?? []).map((tr) => tr.plate).filter(Boolean));
+  const vehicles = (mine.data?.vehicles ?? []).filter((v) => !already.has(v.plate));
+  const plated = PLATED_TYPES.includes(assetType);
   const balance = wallet.balances.find((b) => b.asset === wallet.homeCurrency)?.balance ?? 0;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setErr('');
     try {
-      onDone((await community.addAsset({ label, assetType, communityId: communityId || undefined }, key)).tracker);
+      onDone((await community.addAsset({ label, assetType, plate: plated && plate.trim() ? plate : undefined, communityId: communityId || undefined }, key)).tracker);
     } catch (x) {
       setErr((x as Error).message);
     } finally {
@@ -845,12 +859,26 @@ function AddAsset({ h, wallet, onDone }: { h: CommunityHome; wallet: WalletView;
   };
   return (
     <form className="stack" onSubmit={submit}>
-      <h1>{t('Add an asset')}</h1>
-      <span className="muted small">{t('Register a car, motorbike, bicycle, livestock or phone with a MobiPeya tag number and a tracker. If it is stolen, one tap alerts your community and its police office.')}</span>
+      <h1>{t('Add a vehicle or asset')}</h1>
+      <span className="muted small">{t('Register a car, minibus, truck, tractor, motorbike, bicycle, livestock or phone with a MobiPeya registration number and a tracker. If it is stolen, one tap alerts your community and its police office.')}</span>
+      {vehicles.length > 0 && (
+        <section className="stack" style={{ gap: 6 }}>
+          <span className="small">{t('Your vehicles in Car and road')}</span>
+          <div className="seg">
+            {vehicles.map((v) => (
+              <button type="button" key={v.id} className={`chip ${plate === v.plate ? 'on' : ''}`} onClick={() => { setType(CLASS_TO_TYPE[v.vehicleClass]); setPlate(v.plate); setLabel(`${v.make} ${v.model}, ${v.year}`); }}>
+                <Icon name="car" size={14} />{v.plate} · {v.make} {v.model}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       <select className="input" value={assetType} onChange={(e) => setType(e.target.value as AssetType)} aria-label={t('Kind of asset')}>
         {ASSET_TYPES.map((a) => <option key={a} value={a}>{t(ASSET_TYPE_LABEL[a])}</option>)}
       </select>
-      <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t('Describe it, for example Blue Toyota Corolla MZ 1234')} aria-label={t('Description')} maxLength={60} />
+      {plated && <input className="input" value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} placeholder={t('Number plate, for example LL 4821')} aria-label={t('Number plate')} maxLength={12} />}
+      <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={plated ? t('Make, model and colour, for example Silver Toyota Corolla') : t('Describe it, for example 6 goats with ear tags')} aria-label={t('Description')} maxLength={60} />
+      {plated && <span className="muted small">{t('With the number plate, its insurance, road tax and COF from Car and road show on the tracker.')}</span>}
       <select className="input" value={communityId} onChange={(e) => setCommunityId(e.target.value)} aria-label={t('Community')}>
         {active.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         {active.length === 0 && <option value="">{t('Join a community first')}</option>}
@@ -863,6 +891,27 @@ function AddAsset({ h, wallet, onDone }: { h: CommunityHome; wallet: WalletView;
       {err && <p className="error">{t(err)}</p>}
       <button className="btn" disabled={busy}>{t('Pay {amount} and register', { amount: `${formatMoney(h.trackerFees.asset)} ${wallet.homeCurrency}` })}</button>
     </form>
+  );
+}
+
+/** Insurance, road tax and COF for a tracked vehicle, from Car and road. */
+function RoadStatus({ plate, onMotoring }: { plate: string; onMotoring?: () => void }) {
+  const c = useLoad<Compliance>(() => motoring.compliance(plate), [plate]);
+  if (c.error) return <span className="muted small">{t('Not in Car and road yet. Add it there to see insurance, road tax and COF.')}</span>;
+  if (!c.data) return null;
+  const row = (label: string, ok: boolean, detail: string) => (
+    <div className="between small"><span>{label}</span><span className={ok ? 'up' : 'down'}>{ok ? '✓' : '!'} {detail}</span></div>
+  );
+  const d = c.data;
+  return (
+    <div className="card stack" style={{ gap: 6 }}>
+      <div className="between"><strong>{t('Car and road')}</strong><span className={`pill ${d.ok ? '' : 'warn'}`}>{d.ok ? t('All in order') : t('Action needed')}</span></div>
+      {row(t('Insurance'), d.insurance.valid, d.insurance.valid ? t('until {date}', { date: d.insurance.until ?? '' }) : t('Not insured'))}
+      {row(t('Road tax'), d.roadTax.valid, t(d.roadTax.valid ? 'until {date}' : 'expired {date}', { date: d.roadTax.until }))}
+      {row(t('COF'), d.cof.valid, t(d.cof.valid ? 'until {date}' : 'expired {date}', { date: d.cof.until }))}
+      {d.unpaidFines > 0 && row(t('Fines'), false, t('{n} unpaid', { n: d.unpaidFines }))}
+      {onMotoring && <button className="link" style={{ alignSelf: 'flex-start' }} onClick={onMotoring}>{t('Open Car and road')} ›</button>}
+    </div>
   );
 }
 

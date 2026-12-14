@@ -125,6 +125,7 @@ export function registerCommunityRoutes(app: Express, { community, principal, ro
     return community.registerAsset(principal(req), {
       label: str(b.label, 'label', 60),
       assetType: oneOf(b.assetType, ASSET_TYPES, 'assetType'),
+      plate: optStr(b.plate, 'plate', 12),
       communityId: optStr(b.communityId, 'communityId', 40),
       home: optPoint(b.home, 'home'),
       method: b.method === undefined ? 'wallet' : oneOf(b.method, METHODS, 'method'),

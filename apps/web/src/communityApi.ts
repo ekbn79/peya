@@ -20,7 +20,7 @@ import { client } from './api';
 export type NewCommunity = { name: string; kind: CommunityKind; district: string; area: string; center: LatLng; radiusKm: number; leaderName: string };
 export type NewUpdate = { category: UpdateCategory; severity: Severity; title: string; text: string; place?: string; national?: boolean };
 export type NewChild = { name: string; age: number; relation: 'parent' | 'guardian'; guardianDeclaration: boolean; communityId?: string };
-export type NewAsset = { label: string; assetType: AssetType; communityId?: string };
+export type NewAsset = { label: string; assetType: AssetType; plate?: string; communityId?: string };
 
 /** Community space calls: over HTTP, or against the in-browser demo service. */
 export interface CommunityClient {
