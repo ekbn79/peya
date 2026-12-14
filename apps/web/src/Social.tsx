@@ -41,7 +41,7 @@ export const T = {
   get join() { return t('Join'); },
   get joining() { return t('Joining…'); },
   get tabs() { return { feed: t('Feed'), pulse: t('Pulse'), bonus: t('Bonus'), me: t('Me') }; },
-  get feedTabs(): Record<FeedTab, string> { return { for_you: t('For you'), following: t('Following'), district: t('My district') }; },
+  get feedTabs(): Record<FeedTab, string> { return { for_you: t('For you'), now: t('Happening now'), following: t('Following'), district: t('My district') }; },
   get compose() { return t("What's happening in your district?"); },
   get yourStory() { return t('Your story'); },
   get newPost() { return t('New post'); },
@@ -270,10 +270,7 @@ function Feed({ me, tick, onChange, open }: { me: SocialMe; tick: number; onChan
         ))}
       </div>
 
-      <button className="composer" onClick={() => open({ o: 'compose' })}>
-        <span className="avatar" style={avatarStyle(me.profile!.hue)}>{initials(me.profile!.name)}</span>
-        <span className="muted">{T.compose}</span>
-      </button>
+      <QuickUpdate me={me} onPosted={() => { setTab('now'); setTag(undefined); feed.reload(); onChange(); }} onMore={() => open({ o: 'compose' })} />
 
       <div className="seg">
         {(Object.keys(T.feedTabs) as FeedTab[]).map((t) => (
@@ -291,6 +288,57 @@ function Feed({ me, tick, onChange, open }: { me: SocialMe; tick: number; onChan
         <StoryViewer groups={groups} at={story} onMove={setStory} onClose={() => { setStory(undefined); stories.reload(); }} />
       )}
     </>
+  );
+}
+
+/** The "What's happening?" box at the top of the feed: a quick text update or opinion, no photo needed. */
+function QuickUpdate({ me, onPosted, onMore }: { me: SocialMe; onPosted: () => void; onMore: () => void }) {
+  const [text, setText] = useState('');
+  const [kind, setKind] = useState<'happening' | 'opinion'>('happening');
+  const [place, setPlace] = useState('');
+  const [district, setDistrict] = useState<string>(me.profile!.district);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [key, setKey] = useState(newKey);
+  const post = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await social.post({ text, photos: [], district, category: kind, place: kind === 'happening' ? place : undefined }, key);
+      setText('');
+      setPlace('');
+      setKey(newKey());
+      onPosted();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="card stack quick" style={{ gap: 10 }}>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <span className="avatar" style={avatarStyle(me.profile!.hue)}>{initials(me.profile!.name)}</span>
+        <textarea className="input quick-text" rows={2} maxLength={500} aria-label={t("What's happening?")} placeholder={kind === 'happening' ? t("What's happening around you right now?") : t('Share your opinion. What do you think?')} value={text} onChange={(e) => setText(e.target.value)} />
+      </div>
+      <div className="seg" role="radiogroup" aria-label={t('Kind of update')}>
+        <button type="button" role="radio" aria-checked={kind === 'happening'} className={`chip ${kind === 'happening' ? 'on' : ''}`} onClick={() => setKind('happening')}>{t('Happening now')}</button>
+        <button type="button" role="radio" aria-checked={kind === 'opinion'} className={`chip ${kind === 'opinion' ? 'on' : ''}`} onClick={() => setKind('opinion')}>{t('My opinion')}</button>
+      </div>
+      {text.trim() && (
+        <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+          {kind === 'happening' && <input className="input quick-place" maxLength={60} placeholder={t('Where? (optional)')} aria-label={t('Where? (optional)')} value={place} onChange={(e) => setPlace(e.target.value)} />}
+          <select className="input quick-place" aria-label={t('District')} value={district} onChange={(e) => setDistrict(e.target.value)}>
+            {DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </div>
+      )}
+      {error && <div className="error" role="alert">{t(error)}</div>}
+      <div className="between">
+        <button className="link" style={{ padding: 0 }} onClick={onMore}><Icon name="plus" size={14} /> {t('Photo, story or more')}</button>
+        <button className="btn quick-post" disabled={busy || !text.trim()} onClick={post}>{busy ? T.posting : t('Post update')}</button>
+      </div>
+    </div>
   );
 }
 
@@ -318,7 +366,7 @@ function PostCard({ post, onChange, onTag, onProfile }: { post: PostView; onChan
           <span className="avatar" style={avatarStyle(post.author.hue)}>{initials(post.author.name)}</span>
           <span className="stack" style={{ gap: 0, textAlign: 'left' }}>
             <strong className="row" style={{ gap: 4 }}>{post.author.name}<Badge a={post.author} /></strong>
-            <span className="muted small">@{post.author.handle} · {post.district}{post.lang !== 'und' ? ` · ${langLabel(post.lang, post.mixedWith)}` : ''} · {T.ago(minutesSince(post.createdAt))}</span>
+            <span className="muted small">@{post.author.handle} · {post.place ? `${post.place}, ` : ''}{post.district}{post.lang !== 'und' ? ` · ${langLabel(post.lang, post.mixedWith)}` : ''} · {T.ago(minutesSince(post.createdAt))}</span>
           </span>
         </button>
         <span className="pill">{t(CATEGORY_LABEL[post.category])}</span>
@@ -424,6 +472,7 @@ function Composer({ me, story, initial, onClose, onDone }: { me: SocialMe; story
   const [district, setDistrict] = useState<string>(initial?.district ?? me.profile!.district);
   const [category, setCategory] = useState<PostCategory>(initial?.category ?? 'everyday');
   const [ideas, setIdeas] = useState<string[]>([]);
+  const [place, setPlace] = useState('');
   const [as, setAs] = useState('');
   const [price, setPrice] = useState({ item: '', unit: '', amount: '' });
   const [busy, setBusy] = useState(false);
@@ -454,7 +503,7 @@ function Composer({ me, story, initial, onClose, onDone }: { me: SocialMe; story
       if (asStory) await social.addStory(photos[0]!, text, as || undefined);
       else {
         const amount = minor(price.amount);
-        await social.post({ text, photos, district, category, asPageId: as || undefined, price: category === 'prices' ? { item: price.item, unit: price.unit, amount: amount ?? 0 } : undefined }, key);
+        await social.post({ text, photos, district, category, asPageId: as || undefined, place: place || undefined, price: category === 'prices' ? { item: price.item, unit: price.unit, amount: amount ?? 0 } : undefined }, key);
       }
       onDone();
     } catch (e) {
@@ -511,6 +560,7 @@ function Composer({ me, story, initial, onClose, onDone }: { me: SocialMe; story
         {!asStory && (
           <>
             <DistrictSelect value={district} onChange={setDistrict} />
+            <input className="input" maxLength={60} placeholder={t('Where? (optional)')} aria-label={t('Where? (optional)')} value={place} onChange={(e) => setPlace(e.target.value)} />
             <span className="small muted">{T.topic}</span>
             <div className="seg">
               {(Object.keys(CATEGORY_LABEL) as PostCategory[]).map((c) => (

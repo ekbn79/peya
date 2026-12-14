@@ -16,8 +16,8 @@ import {
 } from '@peya/core';
 import { client } from './api';
 
-export type FeedTab = 'for_you' | 'following' | 'district';
-export type NewPost = { text: string; photos: string[]; district: string; category: string; asPageId?: string; price?: { item: string; unit: string; amount: number } };
+export type FeedTab = 'now' | 'for_you' | 'following' | 'district';
+export type NewPost = { text: string; photos: string[]; district: string; category: string; asPageId?: string; price?: { item: string; unit: string; amount: number }; place?: string };
 export type NewPage = { name: string; handle: string; district: string; category: string; email: string; bio?: string };
 
 /** Ticheze Malawi calls: over HTTP, or against the in-browser demo service. */

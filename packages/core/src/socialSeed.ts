@@ -75,6 +75,10 @@ export function sampleSocial(now: () => Date = () => new Date()): SocialSeed {
       { authorId: 'biz_lilongwelive', hoursAgo: 4, district: 'Lilongwe', category: 'culture', photos: [], text: `Gospel concert at Civo Stadium on ${soonText} at 2pm. Tickets K5,000, pay with MobiPeya. #events`, likes: ['prf_yamikani', 'prf_thandiwe', 'prf_alinafe'] },
       { authorId: 'biz_lilongwelive', hoursAgo: 2, district: 'Lilongwe', category: 'culture', photos: [], text: "Chikondwerero cha chikhalidwe ku Lilongwe Loweruka lino nthawi ya 9 m'mawa. Matikiti ndi K3,000, lipirani ndi MobiPeya. #zochitika", likes: ['prf_wezi', 'prf_chikondi'] },
       { authorId: 'biz_trails', hoursAgo: 7, district: 'Zomba', category: 'tourism', photos: ['scene:mountain'], text: 'Guided walk on Zomba Plateau this Sunday at 7am, MWK 15,000 per person with transport from Zomba town. Book with MobiPeya. #visitmalawi', likes: ['prf_mphatso', 'prf_alinafe'] },
+      // Quick updates and opinions: what is happening right now, in people's own words.
+      { authorId: 'prf_yamikani', hoursAgo: 1, district: 'Lilongwe', category: 'happening', place: 'M1 near Kanengo', photos: [], text: 'Heavy rain on the M1 near Kanengo right now, drive slowly and keep your lights on.', likes: ['prf_thandiwe'] },
+      { authorId: 'prf_tamanda', hoursAgo: 2, district: 'Blantyre', category: 'happening', place: 'Limbe market', photos: [], text: 'Magetsi abwera ku Limbe tsopano, ma shopu ayamba kutsegula.', likes: ['prf_alinafe'] },
+      { authorId: 'prf_mphatso', hoursAgo: 5, district: 'Zomba', category: 'opinion', photos: [], text: 'My view: every secondary school should have a library open on Saturdays. Students in Zomba would use it. What do you think?', likes: ['prf_alinafe', 'prf_chikondi'], comments: [{ authorId: 'prf_alinafe', text: 'Agreed, and with good lights for evening reading.' }] },
       { authorId: 'biz_kwacha', hoursAgo: 3, district: 'Lilongwe', category: 'business', photos: ['scene:city'], text: 'Free delivery in Area 47 and Area 49 this weekend on orders over MWK 20,000. Pay with MobiPeya QR. #deals', likes: ['prf_thandiwe', 'prf_yamikani'] },
     ],
     stories: [
