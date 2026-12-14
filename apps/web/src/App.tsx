@@ -22,6 +22,9 @@ export function App() {
   if (hash.startsWith('#/verify')) return <Verify code={decodeURIComponent(hash.slice('#/verify/'.length))} />;
   if (hash.startsWith('#/malawi')) return <TichezeWeb />;
   if (hash.startsWith('#/ticheze')) return <Mobile start="social" />;
+  // Links from MobiPeya Community Space: Car and road, and the Community Space page.
+  if (hash.startsWith('#/car')) return <Mobile key={hash} start="motoring" />;
+  if (hash.startsWith('#/community')) return <Mobile key={hash} start="community" />;
   // Payment links from the Ticheze Malawi website: #/pay/<MobiPeya QR text>
   if (hash.startsWith('#/pay/')) return <Mobile key={hash} start="pay" payload={decodeURIComponent(hash.slice('#/pay/'.length))} />;
   return <Mobile />;

@@ -1,0 +1,11 @@
+{
+  "name": "MobiPeya Community Space",
+  "short_name": "Community",
+  "description": "Updates from where you live, local services, police contacts and tracking. Uses your MobiPeya account.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B1016",
+  "theme_color": "#0B1016",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

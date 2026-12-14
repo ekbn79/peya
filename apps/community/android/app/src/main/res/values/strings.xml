@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Community Space</string>
+    <string name="title_activity_main">MobiPeya Community Space</string>
+    <string name="package_name">mw.mobipeya.community</string>
+    <string name="custom_url_scheme">mw.mobipeya.community</string>
+</resources>

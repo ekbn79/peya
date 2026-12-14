@@ -34,6 +34,7 @@ import { DEFAULT_LOCATION, newKey } from './api';
 import { announcements, community } from './communityApi';
 import { loadPlaces } from './discoverApi';
 import { motoring } from './motoringApi';
+import { APK, communityWeb, IS_NATIVE, mobipeyaWeb, openApp } from './links';
 import { MapView, type MapMarker } from './map';
 import { publicSocial } from './socialApi';
 import { Icon, useLoad, type IconName } from './ui';
@@ -57,7 +58,7 @@ const CATEGORY_ICON: Record<UpdateCategory, IconName> = {
 };
 
 /** Community spaces: local updates, services, police contacts, events and market, and child and asset tracking. */
-export function Community({ wallet, onPaid, onBack, onMotoring }: { wallet: WalletView; onPaid: () => void; onBack: () => void; onMotoring?: () => void }) {
+export function Community({ wallet, onPaid, onBack, onMotoring, standalone }: { wallet: WalletView; onPaid: () => void; onBack: () => void; onMotoring?: () => void; standalone?: boolean }) {
   const [view, setView] = useState<View>({ v: 'home' });
   const [tick, setTick] = useState(0);
   const home = useLoad(() => community.home(), [tick]);
@@ -74,7 +75,7 @@ export function Community({ wallet, onPaid, onBack, onMotoring }: { wallet: Wall
 
   return (
     <div className="screen">
-      <button className="back" onClick={view.v === 'home' ? onBack : back}>‹ {t('Back')}</button>
+      {!(standalone && view.v === 'home') && <button className="back" onClick={view.v === 'home' ? onBack : back}>‹ {t('Back')}</button>}
       {view.v === 'home' && <Home h={h} go={go} />}
       {view.v === 'space' && find(view.id) && <Space c={find(view.id)!} h={h} me={wallet.user.id} onChange={refresh} go={go} />}
       {view.v === 'join' && find(view.id) && <Join c={find(view.id)!} onDone={() => { refresh(); go({ v: 'space', id: view.id }); }} />}
@@ -440,7 +441,7 @@ function Services({ c, h }: { c: CommunityView; h: CommunityHome }) {
       {group(t('Schools and colleges'), ['school', 'college'])}
       <span className="muted small">{source === 'osm' ? t('From OpenStreetMap, around the centre of your community.') : t('Offline list of well-known places. Connect to see more.')}</span>
       <Emergency h={h} />
-      <a className="btn quiet" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={`${import.meta.env.BASE_URL}#/malawi`}>{t('Explore more on Ticheze Malawi')} ›</a>
+      <a className="btn quiet" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={mobipeyaWeb('#/malawi')}>{t('Explore more on Ticheze Malawi')} ›</a>
     </>
   );
 }
@@ -500,7 +501,7 @@ function EventsMarket({ c }: { c: CommunityView }) {
             </div>
           </div>
         ))}
-        <a className="link" href={`${import.meta.env.BASE_URL}#/ticheze`}>{t('See more on Ticheze')} ›</a>
+        <a className="link" href={mobipeyaWeb('#/ticheze')}>{t('See more on Ticheze')} ›</a>
       </section>
     </>
   );
@@ -681,7 +682,7 @@ function Trackers({ go }: { go: (v: View) => void }) {
         <button className="btn" onClick={() => go({ v: 'addChild' })}>{t('Add a child')}</button>
         <button className="btn ghost" onClick={() => go({ v: 'addAsset' })}>{t('Add a vehicle or asset')}</button>
       </div>
-      <a className="small" style={{ textAlign: 'center' }} href={`${import.meta.env.BASE_URL}#/fleet`}>{t('Run several vehicles for a business? Use fleet tracking')} ›</a>
+      <a className="small" style={{ textAlign: 'center' }} href={mobipeyaWeb('#/fleet')}>{t('Run several vehicles for a business? Use fleet tracking')} ›</a>
     </>
   );
 }
@@ -917,21 +918,57 @@ function RoadStatus({ plate, onMotoring }: { plate: string; onMotoring?: () => v
 
 // ---------- home-screen pieces ----------
 
-/** The card on the MobiPeya home screen. */
+/** The card on the MobiPeya home screen. Community Space is its own app. */
 export function CommunityCard({ onOpen }: { onOpen: () => void }) {
-  const h = useLoad(() => community.home(), []);
-  const mine = h.data?.mine ?? [];
   return (
     <button className="card between" style={{ textAlign: 'left', width: '100%' }} onClick={onOpen}>
       <span className="row">
-        <span className="avatar" style={{ background: 'var(--accent-dim)' }}><Icon name="people" size={18} color="var(--accent)" /></span>
+        <img src={`${import.meta.env.BASE_URL}community-icon.svg`} width={36} height={36} alt="" style={{ borderRadius: 10 }} />
         <span className="stack" style={{ gap: 0 }}>
-          <strong>{t('My community')}</strong>
-          <span className="muted small">{mine.length ? mine.map((c) => c.name).join(', ') : t('Local updates, police, tracking')}</span>
+          <strong>{t('MobiPeya Community Space')}</strong>
+          <span className="muted small">{t('Its own app, with your MobiPeya account')}</span>
         </span>
       </span>
       <span className="up">›</span>
     </button>
+  );
+}
+
+/** In MobiPeya: open the Community Space app (or its website), and every national announcement. */
+export function CommunityLauncher({ onBack }: { onBack: () => void }) {
+  const list = useLoad(() => announcements(), []);
+  return (
+    <div className="screen">
+      <button className="back" onClick={onBack}>‹ {t('Back')}</button>
+      <div className="row">
+        <img src={`${import.meta.env.BASE_URL}community-icon.svg`} width={56} height={56} alt="" style={{ borderRadius: 14 }} />
+        <div className="stack" style={{ gap: 2 }}>
+          <h1 style={{ fontSize: 22 }}>{t('MobiPeya Community Space')}</h1>
+          <span className="muted small">{t('Updates from where you live, local services, police contacts, and tracking for your children and things.')}</span>
+        </div>
+      </div>
+      <div className="card stack small" style={{ gap: 6 }}>
+        <span>{t('A separate app that uses your MobiPeya account. Sign in with the same number and PIN; registration fees are paid from your MobiPeya wallet.')}</span>
+        <span>{t('National announcements from communities show here in MobiPeya and on Ticheze Malawi.')}</span>
+      </div>
+      {IS_NATIVE ? (
+        <>
+          <button className="btn" onClick={() => openApp('community')}>{t('Open the Community Space app')}</button>
+          <a className="btn ghost" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={APK.community} target="_blank" rel="noopener noreferrer">{t('Not installed? Download the app')}</a>
+          <a className="link" style={{ alignSelf: 'center' }} href={communityWeb()} target="_blank" rel="noopener noreferrer">{t('Or use it on the web')} ›</a>
+        </>
+      ) : (
+        <>
+          <a className="btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={communityWeb()}>{t('Open Community Space')}</a>
+          <a className="btn ghost" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }} href={APK.community}>{t('Download the Android app')}</a>
+        </>
+      )}
+      <section className="stack">
+        <h2>{t('Announcements')}</h2>
+        {list.data?.length === 0 && <span className="muted small">{t('No announcements right now.')}</span>}
+        {list.data?.map((a) => <AnnouncementItem key={a.id} a={a} />)}
+      </section>
+    </div>
   );
 }
 

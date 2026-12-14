@@ -1,17 +1,20 @@
 name: Android APK
 
-# Builds the MobiPeya Android app (the web app inside a Capacitor shell).
-# Pull requests: build and keep the APK as a workflow artifact.
-# Pushes to main: also publish it as a GitHub Release, so the newest APK is always at
+# Builds the two Android apps (each a web app inside a Capacitor shell):
+#   MobiPeya (apps/web) and MobiPeya Community Space (apps/community), a separate app
+#   that signs in with the same MobiPeya account.
+# Pull requests: build and keep the APKs as a workflow artifact.
+# Pushes to main: also publish them as a GitHub Release, so the newest APKs are always at
 #   https://github.com/<owner>/<repo>/releases/latest/download/MobiPeya.apk
+#   https://github.com/<owner>/<repo>/releases/latest/download/MobiPeya-Community.apk
 # The APK is signed with a debug key for sideloading; Play Store needs a release key.
 
 on:
   push:
     branches: [main]
-    paths: ['apps/web/**', 'packages/core/**', 'package-lock.json', '.github/workflows/android.yml']
+    paths: ['apps/web/**', 'apps/community/**', 'packages/core/**', 'package-lock.json', '.github/workflows/android.yml']
   pull_request:
-    paths: ['apps/web/**', 'packages/core/**', 'package-lock.json', '.github/workflows/android.yml']
+    paths: ['apps/web/**', 'apps/community/**', 'packages/core/**', 'package-lock.json', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
@@ -39,29 +42,39 @@ jobs:
       # Gradle downloads the platform version the project needs.
 
       - run: npm ci
-      - name: Build web app and copy it into the Android project
-        run: npm run build:android -w @peya/web
+      - name: Build both web apps and copy them into their Android projects
+        run: npm run build:android -w @peya/web && npm run build:android -w @peya/community
         env:
           # Empty = demo mode on sample data. Set the repository variable to use a live API.
           VITE_API_URL: ${{ vars.VITE_API_URL }}
           VITE_GOOGLE_MAPS_KEY: ${{ vars.VITE_GOOGLE_MAPS_KEY }}
-      - name: Build APK
+          # Where each app's website is, for links from one app to the other.
+          VITE_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+          VITE_REPO: ${{ github.repository }}
+      - name: Build MobiPeya APK
         working-directory: apps/web/android
         run: ./gradlew assembleDebug --no-daemon -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
-      - run: cp apps/web/android/app/build/outputs/apk/debug/app-debug.apk MobiPeya.apk
+      - name: Build Community Space APK
+        working-directory: apps/community/android
+        run: ./gradlew assembleDebug --no-daemon -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
+      - run: |
+          cp apps/web/android/app/build/outputs/apk/debug/app-debug.apk MobiPeya.apk
+          cp apps/community/android/app/build/outputs/apk/debug/app-debug.apk MobiPeya-Community.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: MobiPeya-apk
-          path: MobiPeya.apk
+          path: |
+            MobiPeya.apk
+            MobiPeya-Community.apk
 
       - name: Publish release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "android-v1.0.${{ github.run_number }}" MobiPeya.apk \
+          gh release create "android-v1.0.${{ github.run_number }}" MobiPeya.apk MobiPeya-Community.apk \
             --target "${{ github.sha }}" \
             --title "MobiPeya Android 1.0.${{ github.run_number }}" \
             --latest \
-            --notes "Android app for MobiPeya. Download MobiPeya.apk on your phone, open it and allow installing from this source. Mode: ${{ vars.VITE_API_URL && 'live API' || 'demo (sample data, crypto on a test network)' }}."
+            --notes "Android apps: MobiPeya.apk (the wallet and everything else) and MobiPeya-Community.apk (MobiPeya Community Space, signs in with the same MobiPeya account). Download on your phone, open it and allow installing from this source. Mode: ${{ vars.VITE_API_URL && 'live API' || 'demo (sample data, crypto on a test network)' }}."
