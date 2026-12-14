@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import app from './ny/app.json';
+import community from './ny/community.json';
 import core from './ny/core.json';
 import fleet from './ny/fleet.json';
 import language from './ny/language.json';
@@ -25,7 +26,7 @@ type Dict = Record<string, string>;
 export type Pattern = [RegExp, string];
 
 const DICTS: Record<Exclude<Lang, 'en'>, Dict> = {
-  ny: { ...core, ...app, ...mobility, ...motoring, ...fleet, ...merchant, ...ticheze, ...language, ...website },
+  ny: { ...core, ...app, ...mobility, ...motoring, ...fleet, ...merchant, ...ticheze, ...language, ...website, ...community },
 };
 const PATTERNS: Record<Exclude<Lang, 'en'>, Pattern[]> = { ny: [...NY_PATTERNS] };
 

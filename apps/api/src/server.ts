@@ -16,6 +16,10 @@ const app = createApp({
   // Ticheze Malawi. No email sender is wired up yet, so business page codes are shown in the app
   // unless SHOW_EMAIL_CODES=false (set that once codes go out by email).
   social: new SocialService(service, { ...sampleSocial(), revealCodes: process.env.SHOW_EMAIL_CODES !== 'false' }),
+  // Community spaces. DESK_KEY lets the Ticheze Malawi desk approve national announcements.
+  // COMMUNITY_DEMO_REVIEW=false removes the "simulate review" buttons once a real desk and councils check things.
+  deskKey: process.env.DESK_KEY,
+  demoReview: process.env.COMMUNITY_DEMO_REVIEW !== 'false',
 });
 
 // Refresh rates every hour. Swap SampleRateProvider for a real feed.

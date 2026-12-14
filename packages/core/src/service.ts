@@ -54,6 +54,7 @@ export type TxnKind =
   | 'bill_payment'
   | 'claim_payout'
   | 'social_bonus'
+  | 'tracker_registration'
   | 'welcome_credit';
 
 /** How a customer pays for a bill, ride or order: a fiat source, or test-network crypto converted at the desk. */

@@ -19,6 +19,7 @@ import {
   type PlaceGroup,
   type PostCategory,
   type PostView,
+  type Announcement,
   type WalletView,
   type QueryIntent,
   type RankedPlace,
@@ -34,6 +35,8 @@ import { publicSocial } from './socialApi';
 import { Icon, QrImage } from './ui';
 import { SignIn } from './Mobile';
 import { Social, type Draft } from './Social';
+import { announcements as loadAnnouncements } from './communityApi';
+import { AnnouncementItem } from './Community';
 
 /**
  * Ticheze Malawi on the web: no wallet or sign-in needed to look around.
@@ -108,6 +111,7 @@ export function TichezeWeb() {
   const [pay, setPay] = useState<PayItem>();
   const [locNote, setLocNote] = useState('');
   const [likes, setLikes] = useState(interests);
+  const [notices, setNotices] = useState<Announcement[]>([]);
 
   const setHere = (h: Here) => {
     setHereState(h);
@@ -124,6 +128,15 @@ export function TichezeWeb() {
     publicSocial.events().then(setEvents, () => setEvents([]));
     publicSocial.feed().then(setFeed, () => setFeed([]));
   }, []);
+
+  // National announcements from community spaces, checked by the Ticheze Malawi desk.
+  useEffect(() => {
+    let live = true;
+    loadAnnouncements(here.district).then((a) => live && setNotices(a), () => live && setNotices([]));
+    return () => {
+      live = false;
+    };
+  }, [here.district, wallet]);
 
   useEffect(() => {
     let live = true;
@@ -251,6 +264,12 @@ export function TichezeWeb() {
         {locNote && <div className="muted small" role="status">{locNote}</div>}
       </section>
 
+      {notices.some((a) => a.severity === 'critical') && (
+        <section className="site-ann" aria-label={t('Urgent announcements')}>
+          {notices.filter((a) => a.severity === 'critical').map((a) => <AnnouncementItem key={a.id} a={a} />)}
+        </section>
+      )}
+
       {tab === 'ticheze' && (
         <main className="site-social">
           <div className="site-col">
@@ -265,6 +284,13 @@ export function TichezeWeb() {
             )}
           </div>
           <aside className="site-side stack" aria-label={t('Explore Malawi')}>
+            {notices.filter((a) => a.severity !== 'critical').length > 0 && (
+              <section className="stack" aria-label={t('Announcements')}>
+                <h2>{t('Announcements')}</h2>
+                {notices.filter((a) => a.severity !== 'critical').slice(0, 3).map((a) => <AnnouncementItem key={a.id} a={a} />)}
+                <a className="link small" href={`${import.meta.env.BASE_URL}#/`}>{t('From community spaces in MobiPeya')} ›</a>
+              </section>
+            )}
             <div className="between"><h2>{t('Explore Malawi')}</h2><button className="link" onClick={() => setTab('discover')}>{t('See all')} ›</button></div>
             <span className="muted small">{here.how === 'gps' ? t('Near you, in {district}', { district: t(here.district) }) : t('Near {town}, {district}', { town: DISTRICT_CENTRES[here.district].town, district: t(here.district) })}</span>
             {[...nearEvents, ...otherEvents].slice(0, 3).map((e) => (

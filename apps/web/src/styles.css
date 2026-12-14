@@ -208,3 +208,8 @@ select.input { appearance: auto; }
 .quick-text { height: auto; min-height: 56px; padding: 10px 12px; font-size: 15px; resize: vertical; }
 .quick-place { height: 40px; font-size: 14px; flex: 1; min-width: 140px; }
 .quick-post { height: 40px; width: auto; padding: 0 18px; font-size: 14px; }
+
+/* Community spaces */
+.ann-critical { border-color: #4a2020; background: linear-gradient(135deg, #2a1414 0%, var(--panel) 60%); }
+.ann-important { border-color: #3a3018; }
+.site-ann { display: flex; flex-direction: column; gap: 8px; }

@@ -11,7 +11,8 @@ import {
   type MotoringService,
   type PeyaService,
 } from '@peya/core';
-import { createDemoMotoring, createDemoSocial, type SocialService } from '@peya/core';
+import { createDemoCommunity, createDemoMotoring, createDemoSocial, type CommunityService, type SocialService } from '@peya/core';
+import { registerCommunityRoutes } from './community';
 import { registerMotoringRoutes } from './motoring';
 import { registerSocialRoutes } from './social';
 
@@ -30,6 +31,12 @@ export interface AppOptions {
   motoring?: MotoringService;
   /** Ticheze Malawi social space. Defaults to sample data on the same service. */
   social?: SocialService;
+  /** Community spaces. Defaults to sample data on the same service. */
+  community?: CommunityService;
+  /** Key the Ticheze Malawi desk sends in X-Desk-Key to approve national announcements. */
+  deskKey?: string;
+  /** Let members move national updates on with "simulate review" buttons (demo). Default true. */
+  demoReview?: boolean;
   /** Sample money (tambala) given to each new sign-up so they can try the app. 0 for real money. */
   signupCredit?: number;
 }
@@ -260,6 +267,17 @@ export function createApp(opts: AppOptions) {
   // ---------- Ticheze Malawi social space ----------
 
   registerSocialRoutes(app, { social: opts.social ?? createDemoSocial(svc), principal: (req) => principal(req, 'user'), route, idem });
+
+  // ---------- community spaces ----------
+
+  registerCommunityRoutes(app, {
+    community: opts.community ?? createDemoCommunity(svc),
+    principal: (req) => principal(req, 'user'),
+    route,
+    idem,
+    deskKeyHash: sha(opts.deskKey ?? randomBytes(32).toString('hex')),
+    demoReview: opts.demoReview ?? true,
+  });
 
   // ---------- errors ----------
 

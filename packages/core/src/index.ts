@@ -19,3 +19,5 @@ export * from './social';
 export * from './socialSeed';
 export * from './language';
 export * from './discover';
+export * from './community';
+export * from './communitySeed';

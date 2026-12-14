@@ -106,6 +106,8 @@ function LeafletMap(props: MapProps) {
     map.current = m;
     layers.current = { markers: new Map(), group: L.layerGroup().addTo(m) };
     return () => {
+      // Stop any pan or zoom still animating, or Leaflet throws after the map is gone.
+      m.stop();
       m.remove();
       map.current = undefined;
     };
@@ -153,8 +155,8 @@ function LeafletMap(props: MapProps) {
     const m = map.current;
     if (!m || props.fitKey === undefined) return;
     const pts = allPoints(props);
-    if (pts.length > 1) m.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 16 });
-    else if (pts.length === 1) m.setView(pts[0]!, Math.max(m.getZoom(), 14));
+    if (pts.length > 1) m.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 16, animate: false });
+    else if (pts.length === 1) m.setView(pts[0]!, Math.max(m.getZoom(), 14), { animate: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.fitKey]);
 
