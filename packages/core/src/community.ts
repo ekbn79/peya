@@ -146,16 +146,31 @@ export interface Announcement {
 }
 
 export type TrackerKind = 'child' | 'asset';
-export type AssetType = 'vehicle' | 'motorbike' | 'bicycle' | 'livestock' | 'phone' | 'other';
-export const ASSET_TYPES: AssetType[] = ['vehicle', 'motorbike', 'bicycle', 'livestock', 'phone', 'other'];
+export type AssetType = 'car' | 'minibus' | 'truck' | 'tractor' | 'motorbike' | 'bicycle' | 'livestock' | 'phone' | 'other';
+export const ASSET_TYPES: AssetType[] = ['car', 'minibus', 'truck', 'tractor', 'motorbike', 'bicycle', 'livestock', 'phone', 'other'];
 export const ASSET_TYPE_LABEL: Record<AssetType, string> = {
-  vehicle: 'Car or truck',
+  car: 'Car',
+  minibus: 'Minibus',
+  truck: 'Truck or pickup',
+  tractor: 'Tractor',
   motorbike: 'Motorbike',
   bicycle: 'Bicycle',
   livestock: 'Livestock',
   phone: 'Phone',
   other: 'Other',
 };
+/** Vehicles that carry a number plate, so they can be linked to Car and road (insurance, road tax, COF). */
+export const PLATED_TYPES: AssetType[] = ['car', 'minibus', 'truck', 'tractor', 'motorbike'];
+/** Typical speed of each kind of asset on its simulated path, km/h. */
+const ASSET_KPH: Record<AssetType, number> = { car: 32, minibus: 30, truck: 26, tractor: 10, motorbike: 28, bicycle: 12, livestock: 1.5, phone: 4, other: 4 };
+const MOVES: AssetType[] = ['car', 'minibus', 'truck', 'tractor', 'motorbike', 'bicycle'];
+
+/** Number plates such as "LL 4821", "BT 7720", "MZ 1234 A" or "KA 552". */
+export function normalizePlate(raw: string): string | undefined {
+  const p = raw.trim().toUpperCase().replace(/\s+/g, ' ');
+  return /^[A-Z]{1,3} ?\d{1,5}( ?[A-Z]{1,2})?$/.test(p) ? p.replace(/^([A-Z]{1,3}) ?(\d)/, '$1 $2') : undefined;
+}
+
 export type TrackerStatus = 'awaiting_pairing' | 'active' | 'missing' | 'stolen' | 'paused';
 
 export interface SafeZone {
@@ -173,6 +188,8 @@ export interface Tracker {
   /** A child's first name or nickname, or a description of the asset. */
   label: string;
   assetType?: AssetType;
+  /** Number plate for road vehicles, which links it to Car and road. */
+  plate?: string;
   childAge?: number;
   /** For children: what the guardian declared, and when the child's phone was paired. */
   consent?: { relation: 'parent' | 'guardian'; declaredAt: string; pairedAt?: string; childNoticeShown: boolean };
@@ -647,12 +664,21 @@ export class CommunityService {
 
   registerAsset(
     userId: string,
-    input: { label: string; assetType: AssetType; communityId?: string; home?: LatLng; method?: PayMethod; idempotencyKey?: string },
+    input: { label: string; assetType: AssetType; plate?: string; communityId?: string; home?: LatLng; method?: PayMethod; idempotencyKey?: string },
   ): { tracker: TrackerLive; txn: Txn } {
     this.svc.getUser(userId);
     if (!ASSET_TYPES.includes(input.assetType)) throw new PeyaError('bad_request', 'Choose what kind of asset it is');
     const label = input.label.trim();
-    if (label.length < 3) throw new PeyaError('bad_request', 'Describe the asset, for example "Blue Toyota Corolla MZ 1234"');
+    if (label.length < 3) throw new PeyaError('bad_request', 'Describe the asset, for example "Blue Toyota Corolla"');
+    let plate: string | undefined;
+    if (input.plate?.trim()) {
+      if (!PLATED_TYPES.includes(input.assetType)) throw new PeyaError('bad_request', 'Only cars, minibuses, trucks, tractors and motorbikes have number plates');
+      plate = normalizePlate(input.plate);
+      if (!plate) throw new PeyaError('bad_request', 'Write the number plate like LL 4821 or MZ 1234');
+      if ([...this.trackers.values()].some((t) => t.plate === plate && t.ownerId !== userId)) {
+        throw new PeyaError('plate_taken', 'That number plate is already registered by someone else. Report it at a police station if it is yours', 409);
+      }
+    }
     const c = input.communityId ? this.get(input.communityId) : undefined;
     if (c) this.member(userId, c.id);
     const home = input.home ?? c?.center;
@@ -671,8 +697,8 @@ export class CommunityService {
     });
     const existing = [...this.trackers.values()].find((t) => t.feeTxnId === txn.id);
     if (existing) return { tracker: this.live(existing), txn };
-    const moves = input.assetType === 'vehicle' || input.assetType === 'motorbike' || input.assetType === 'bicycle';
-    const kph = input.assetType === 'vehicle' ? 32 : input.assetType === 'motorbike' ? 28 : input.assetType === 'bicycle' ? 12 : input.assetType === 'livestock' ? 1.5 : 4;
+    const moves = MOVES.includes(input.assetType);
+    const kph = ASSET_KPH[input.assetType];
     const span = moves ? 2.2 : 0.35;
     this.regSeq++;
     const t: Tracker = {
@@ -682,10 +708,11 @@ export class CommunityService {
       kind: 'asset',
       label: label.slice(0, 60),
       assetType: input.assetType,
+      plate,
       communityId: c?.id,
       status: 'active',
       pairingCode: pairingCode(),
-      safeZones: [{ name: 'Where it is kept', center: round4(home), radiusM: input.assetType === 'livestock' ? 600 : 150 }],
+      safeZones: [{ name: 'Home', center: round4(home), radiusM: input.assetType === 'livestock' ? 600 : 150 }],
       registeredAt: this.iso(),
       feeTxnId: txn.id,
       sim: { waypoints: [home, offset(home, span, span * 0.3), offset(home, span * 0.6, -span), offset(home, -span * 0.4, -span * 0.5)], kph, restMin: moves ? 120 : 10 },
@@ -716,7 +743,7 @@ export class CommunityService {
       authorName: owner.name,
       category: t.kind === 'child' ? 'security' : 'lost_found',
       severity: 'critical',
-      title: t.kind === 'child' ? `Missing child: ${t.label}, age ${t.childAge}` : `Stolen: ${t.label} (${t.regNumber})`,
+      title: t.kind === 'child' ? `Missing child: ${t.label}, age ${t.childAge}` : `Stolen: ${t.label} (${t.plate ? `${t.plate}, ` : ''}${t.regNumber})`,
       text: `${details.trim().slice(0, 500) || 'Please look out and call the police if you see anything.'} ${where}. Shared with ${c.police.name}.`,
       createdAt: this.iso(),
       confirmations: [],

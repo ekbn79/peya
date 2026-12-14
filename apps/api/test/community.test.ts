@@ -59,7 +59,7 @@ describe('Community spaces API', () => {
   it('keeps trackers private to the person who registered them', async () => {
     const auth = await signIn();
     const mine = await request(app).get('/api/community/trackers').set('Authorization', auth);
-    expect(mine.body).toHaveLength(2);
+    expect(mine.body).toHaveLength(3);
     expect(mine.body[0].position).toBeDefined();
     const other = await signIn('0881234567');
     expect((await request(app).get('/api/community/trackers').set('Authorization', other)).body).toEqual([]);
@@ -81,5 +81,8 @@ describe('Community spaces API', () => {
     expect(a.status).toBe(200);
     expect(b.body.tracker.id).toBe(a.body.tracker.id);
     expect(a.body.txn.amount).toBe(200_000);
+    const car = await request(app).post('/api/community/trackers/asset').set('Authorization', auth).send({ label: 'Blue Honda Fit', assetType: 'car', plate: 'bt7720', communityId: 'com_citycentre' });
+    expect(car.body.tracker).toMatchObject({ assetType: 'car', plate: 'BT 7720' });
+    expect((await request(app).post('/api/community/trackers/asset').set('Authorization', auth).send({ label: 'Old van', assetType: 'vehicle' })).status).toBe(400);
   });
 });

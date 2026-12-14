@@ -213,9 +213,16 @@ export function sampleCommunities(now: () => Date = () => new Date()) {
     {
       id: 'trk_s2', regNumber: 'MPT-04102', ownerId: 'usr_thandiwe', kind: 'asset', label: 'Red motorbike, MW 4521 (sample)', assetType: 'motorbike',
       communityId: 'com_citycentre', status: 'active', pairingCode: '000000',
-      safeZones: [{ name: 'Where it is kept', center: home, radiusM: 150 }],
+      safeZones: [{ name: 'Home', center: home, radiusM: 150 }],
       registeredAt: ago(24 * 12),
       sim: { waypoints: [home, offset(home, 2, 0.6), offset(home, 1.3, -1.8), offset(home, -0.9, -1)], kph: 28, restMin: 90 },
+    },
+    {
+      id: 'trk_s3', regNumber: 'MPT-04103', ownerId: 'usr_thandiwe', kind: 'asset', label: 'Silver Toyota Corolla', assetType: 'car', plate: 'LL 4821',
+      communityId: 'com_citycentre', status: 'active', pairingCode: '000000',
+      safeZones: [{ name: 'Home', center: home, radiusM: 150 }],
+      registeredAt: ago(24 * 6),
+      sim: { waypoints: [home, offset(home, -1.6, 1.2), offset(home, -3.2, 0.4), offset(home, -1.4, -1.4)], kph: 32, restMin: 150 },
     },
   ];
 

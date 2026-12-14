@@ -83,7 +83,7 @@ export function Mobile({ start = 'home', payload }: { start?: 'home' | 'social' 
       {screen.name === 'driver' && <DriverMode wallet={wallet} onBack={() => go({ name: 'home' })} onChange={refresh} />}
       {screen.name === 'motoring' && <Motoring wallet={wallet} onPaid={refresh} onBack={() => go({ name: 'home' })} />}
       {screen.name === 'social' && <Social wallet={wallet} onPaid={refresh} onBack={() => go({ name: 'home' })} />}
-      {screen.name === 'community' && <Community wallet={wallet} onPaid={refresh} onBack={() => go({ name: 'home' })} />}
+      {screen.name === 'community' && <Community wallet={wallet} onPaid={refresh} onBack={() => go({ name: 'home' })} onMotoring={() => go({ name: 'motoring' })} />}
       <TabBar screen={screen.name} go={go} />
     </div>
   );
