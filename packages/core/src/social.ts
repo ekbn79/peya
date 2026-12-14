@@ -37,9 +37,11 @@ export function regionOf(d: District): Region {
   return i < 6 ? 'Northern' : i < 15 ? 'Central' : 'Southern';
 }
 
-export type PostCategory = 'everyday' | 'news' | 'farming' | 'prices' | 'jobs' | 'business' | 'tourism' | 'culture' | 'sport' | 'health' | 'education';
+export type PostCategory = 'happening' | 'opinion' | 'everyday' | 'news' | 'farming' | 'prices' | 'jobs' | 'business' | 'tourism' | 'culture' | 'sport' | 'health' | 'education';
 
 export const CATEGORY_LABEL: Record<PostCategory, string> = {
+  happening: 'Happening now',
+  opinion: 'My opinion',
   everyday: 'Everyday life',
   news: 'Local news',
   farming: 'Farming',
@@ -133,6 +135,8 @@ export interface SocialPost {
   category: PostCategory;
   tags: string[];
   price?: PriceReport;
+  /** Where it is happening, in the writer's words ("Area 25 market", "M1 near Kanengo"). */
+  place?: string;
   createdAt: string;
   /** Language the text is written in, detected automatically ('und' = not sure or no text). */
   lang: DetectedLang;
@@ -198,6 +202,7 @@ export interface PostView {
   category: PostCategory;
   tags: string[];
   price?: PriceReport;
+  place?: string;
   createdAt: string;
   lang: DetectedLang;
   mixedWith?: LangCode;
@@ -286,7 +291,7 @@ export interface LanguagePulse {
 
 export interface SocialSeed {
   profiles: SocialProfile[];
-  posts: Array<Pick<SocialPost, 'authorId' | 'text' | 'photos' | 'district' | 'category'> & { price?: PriceReport; hoursAgo: number; likes?: string[]; comments?: Array<{ authorId: string; text: string }> }>;
+  posts: Array<Pick<SocialPost, 'authorId' | 'text' | 'photos' | 'district' | 'category'> & { price?: PriceReport; place?: string; hoursAgo: number; likes?: string[]; comments?: Array<{ authorId: string; text: string }> }>;
   stories: Array<{ authorId: string; photo: string; caption: string; hoursAgo: number }>;
   /** Points earned before today, for accounts that have history. */
   history: Array<{ accountId: string; points: number; reason: string; daysAgo: number }>;
@@ -345,7 +350,7 @@ export class SocialService {
     seed.profiles.forEach((p) => this.profiles.set(p.id, { ...p }));
     const t = this.now().getTime();
     for (const s of [...seed.posts].sort((a, b) => b.hoursAgo - a.hoursAgo)) {
-      const post = this.makePost(s.authorId, { text: s.text, photos: s.photos, district: s.district, category: s.category, price: s.price }, new Date(t - s.hoursAgo * HOUR).toISOString());
+      const post = this.makePost(s.authorId, { text: s.text, photos: s.photos, district: s.district, category: s.category, price: s.price, place: s.place }, new Date(t - s.hoursAgo * HOUR).toISOString());
       post.likes = [...(s.likes ?? [])];
       post.comments = (s.comments ?? []).map((c) => ({ id: this.id('cmt'), authorId: c.authorId, text: c.text, createdAt: post.createdAt, ...langOf(c.text) }));
       post.confirmedBy = [...new Set([...post.likes, ...post.comments.map((c) => c.authorId)])].filter((id) => id !== post.authorId);
@@ -495,11 +500,14 @@ export class SocialService {
 
   // ---------- feed and stories ----------
 
-  feed(userId: string, opts: { tab?: 'for_you' | 'following' | 'district'; district?: string; category?: string; tag?: string; limit?: number } = {}): PostView[] {
+  feed(userId: string, opts: { tab?: 'for_you' | 'following' | 'district' | 'now'; district?: string; category?: string; tag?: string; limit?: number } = {}): PostView[] {
     const me = this.personOf(userId);
     const following = me ? this.follows.get(me.id) ?? new Set<string>() : new Set<string>();
     const d = opts.district ?? me?.district;
+    const since = new Date(this.now().getTime() - 24 * HOUR).toISOString();
     return this.posts
+      // "Happening now": the last 24 hours, newest first, in a district when one is given.
+      .filter((p) => (opts.tab === 'now' ? p.createdAt >= since && (!opts.district || p.district === opts.district) : true))
       .filter((p) => p.status === 'live' || this.owns(userId, p.authorId))
       .filter((p) => (opts.tab === 'following' ? following.has(p.authorId) || this.owns(userId, p.authorId) : true))
       .filter((p) => (opts.tab === 'district' ? p.district === d : true))
@@ -550,7 +558,7 @@ export class SocialService {
 
   createPost(
     userId: string,
-    input: { text: string; photos?: string[]; district: string; category: string; asPageId?: string; price?: { item: string; unit: string; amount: number } },
+    input: { text: string; photos?: string[]; district: string; category: string; asPageId?: string; price?: { item: string; unit: string; amount: number }; place?: string },
     idempotencyKey?: string,
   ): PostView {
     return this.once(userId, idempotencyKey, () => {
@@ -570,7 +578,8 @@ export class SocialService {
         if (!item || !unit || !Number.isSafeInteger(input.price.amount) || input.price.amount <= 0) throw new PeyaError('bad_request', 'Give the item, unit and a price above zero');
         price = { item, unit, amount: input.price.amount };
       }
-      const post = this.makePost(authorId, { text, photos, district: input.district, category, price }, this.iso());
+      const place = input.place?.trim().replace(/\s+/g, ' ').slice(0, 60) || undefined;
+      const post = this.makePost(authorId, { text, photos, district: input.district, category, price, place }, this.iso());
       this.posts.push(post);
       return this.view(post, userId);
     });
@@ -845,7 +854,7 @@ export class SocialService {
     this.events.push({ id: this.id('bon'), accountId: acct.id, at: this.iso(), points: grant, reason: grant < points ? `${reason} (cap reached)` : reason, postId });
   }
 
-  private makePost(authorId: string, input: { text: string; photos: string[]; district: string; category: PostCategory; price?: PriceReport }, createdAt: string): SocialPost {
+  private makePost(authorId: string, input: { text: string; photos: string[]; district: string; category: PostCategory; price?: PriceReport; place?: string }, createdAt: string): SocialPost {
     const normalized = input.text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     const contentHash = normalized ? hashHex(`post:${normalized}`).slice(0, 24) : hashHex(`photos:${input.photos.join('|')}`).slice(0, 24);
     let noBonus: string | undefined;
@@ -862,6 +871,7 @@ export class SocialService {
       category: input.category,
       tags: [...new Set((input.text.match(/#[\p{L}0-9_]{2,30}/gu) ?? []).map((t) => t.slice(1).toLowerCase()))].slice(0, 10),
       price: input.price,
+      place: input.place,
       createdAt,
       ...langOf(input.text),
       likes: [],
@@ -889,6 +899,7 @@ export class SocialService {
       category: p.category,
       tags: p.tags,
       price: p.price,
+      place: p.place,
       createdAt: p.createdAt,
       lang: p.lang,
       mixedWith: p.mixedWith,

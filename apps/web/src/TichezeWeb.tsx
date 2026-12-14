@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  CATEGORY_LABEL,
   CATEGORY_NAME,
   DISTRICT_CENTRES,
   DISTRICTS,
@@ -479,7 +480,7 @@ function FeedList({ posts, district }: { posts?: PostView[]; district: District 
             <span className="avatar" style={{ background: `hsl(${p.author.hue} 45% 22%)`, color: `hsl(${p.author.hue} 70% 72%)` }}>{p.author.name.replace(/\(.*\)/, '').split(' ').filter(Boolean).map((x) => x[0]).join('').slice(0, 2).toUpperCase()}</span>
             <div className="stack" style={{ gap: 0 }}>
               <strong className="small">{p.author.name} <span className="mw-badge">.mw</span></strong>
-              <span className="muted small">@{p.author.handle} · {t(p.district)}</span>
+              <span className="muted small">@{p.author.handle} · {p.place ? `${p.place}, ` : ''}{t(p.district)} · {t(CATEGORY_LABEL[p.category])}</span>
             </div>
           </div>
           <PostBody p={p} />
