@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   CATEGORY_LABEL,
   DISTRICTS,
+  suggestCaptions,
+  type District,
   formatMoney,
   toMinor,
   type AuthorView,
@@ -17,7 +19,7 @@ import { compress } from './Motoring';
 import { Photo, SCENE_NAMES } from './scenes';
 import { social, type FeedTab } from './socialApi';
 import { Icon, useLoad } from './ui';
-import { t } from './i18n';
+import { getLang, t } from './i18n';
 import { langLabel, LanguageHint, LanguagePulseCard, LiveLanguage } from './Languages';
 
 /**
@@ -116,14 +118,26 @@ type Overlay =
   | { o: 'profile'; handle: string };
 
 /** Ticheze Malawi: a social space for Malawian accounts, inside MobiPeya. */
-export function Social({ wallet, onBack, onPaid }: { wallet: WalletView; onBack: () => void; onPaid: () => void }) {
+/** A post started elsewhere (for example "Share on Ticheze" on the website), opened in the composer. */
+export type Draft = { text: string; category: PostCategory; district: string; about?: string; id: number };
+
+export function Social({ wallet, onBack, onPaid, draft }: { wallet: WalletView; onBack?: () => void; onPaid: () => void; draft?: Draft }) {
   const [tick, setTick] = useState(0);
   const me = useLoad(() => social.me(), [tick, wallet.user.id]);
   const [tab, setTab] = useState<Tab>('feed');
   const [overlay, setOverlay] = useState<Overlay>({ o: 'none' });
+  const [usedDraft, setUsedDraft] = useState<number>();
   const refresh = () => setTick((t) => t + 1);
+  const ready = !!me.data?.profile;
+  useEffect(() => {
+    if (draft && ready && draft.id !== usedDraft) {
+      setUsedDraft(draft.id);
+      setTab('feed');
+      setOverlay({ o: 'compose' });
+    }
+  }, [draft, ready, usedDraft]);
 
-  if (me.error) return <div className="screen"><button className="back" onClick={onBack}>{T.back}</button><p className="error">{t(me.error)}</p></div>;
+  if (me.error) return <div className="screen">{onBack && <button className="back" onClick={onBack}>{T.back}</button>}<p className="error">{t(me.error)}</p></div>;
   if (!me.data) return <div className="screen"><p className="muted">…</p></div>;
   const m = me.data;
   if (!m.profile) return <Join me={m} onBack={onBack} onDone={refresh} />;
@@ -132,7 +146,7 @@ export function Social({ wallet, onBack, onPaid }: { wallet: WalletView; onBack:
   return (
     <div className="screen" style={{ gap: 14 }}>
       <div className="between">
-        <button className="back" onClick={onBack}>{T.back}</button>
+        {onBack ? <button className="back" onClick={onBack}>{T.back}</button> : <span />}
         <button className="chip" onClick={() => setTab('bonus')}><Icon name="spark" size={14} color="var(--amber)" />{total} pts</button>
       </div>
       <Brand />
@@ -147,7 +161,7 @@ export function Social({ wallet, onBack, onPaid }: { wallet: WalletView; onBack:
       {tab === 'bonus' && <Bonus me={m} onClaimed={() => { refresh(); onPaid(); }} />}
       {tab === 'me' && <MeView me={m} onChange={refresh} open={setOverlay} />}
 
-      {overlay.o === 'compose' && <Composer me={m} story={overlay.story} onClose={() => setOverlay({ o: 'none' })} onDone={() => { setOverlay({ o: 'none' }); setTab('feed'); refresh(); }} />}
+      {overlay.o === 'compose' && <Composer me={m} story={overlay.story} initial={!overlay.story && draft?.id === usedDraft ? draft : undefined} onClose={() => setOverlay({ o: 'none' })} onDone={() => { setOverlay({ o: 'none' }); setTab('feed'); refresh(); }} />}
       {overlay.o === 'profile' && <ProfileSheet handle={overlay.handle} onClose={() => setOverlay({ o: 'none' })} onChange={refresh} />}
     </div>
   );
@@ -165,7 +179,7 @@ function Brand() {
   );
 }
 
-function Join({ me, onBack, onDone }: { me: SocialMe; onBack: () => void; onDone: () => void }) {
+function Join({ me, onBack, onDone }: { me: SocialMe; onBack?: () => void; onDone: () => void }) {
   const [handle, setHandle] = useState(me.suggestedHandle.replace(/\.mw$/, ''));
   const [district, setDistrict] = useState('Lilongwe');
   const [bio, setBio] = useState('');
@@ -185,7 +199,7 @@ function Join({ me, onBack, onDone }: { me: SocialMe; onBack: () => void; onDone
   };
   return (
     <div className="screen">
-      <button className="back" onClick={onBack}>{T.back}</button>
+      {onBack && <button className="back" onClick={onBack}>{T.back}</button>}
       <Brand />
       <div className="card stack small" style={{ lineHeight: 1.5 }}>
         <span><b>.mw only.</b> {T.joinWho}</span>
@@ -403,12 +417,13 @@ function StoryViewer({ groups, at, onMove, onClose }: { groups: StoryGroup[]; at
 
 // ---------- composer ----------
 
-function Composer({ me, story, onClose, onDone }: { me: SocialMe; story?: boolean; onClose: () => void; onDone: () => void }) {
+function Composer({ me, story, initial, onClose, onDone }: { me: SocialMe; story?: boolean; initial?: Draft; onClose: () => void; onDone: () => void }) {
   const [asStory, setAsStory] = useState(!!story);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initial?.text ?? '');
   const [photos, setPhotos] = useState<string[]>([]);
-  const [district, setDistrict] = useState<string>(me.profile!.district);
-  const [category, setCategory] = useState<PostCategory>('everyday');
+  const [district, setDistrict] = useState<string>(initial?.district ?? me.profile!.district);
+  const [category, setCategory] = useState<PostCategory>(initial?.category ?? 'everyday');
+  const [ideas, setIdeas] = useState<string[]>([]);
   const [as, setAs] = useState('');
   const [price, setPrice] = useState({ item: '', unit: '', amount: '' });
   const [busy, setBusy] = useState(false);
@@ -470,6 +485,15 @@ function Composer({ me, story, onClose, onDone }: { me: SocialMe; story?: boolea
         )}
         <textarea className="input" style={{ height: asStory ? 60 : 110, padding: 12, resize: 'none' }} placeholder={asStory ? T.caption : T.text} maxLength={asStory ? 140 : 2000} value={text} onChange={(e) => setText(e.target.value)} />
         {!asStory && <LiveLanguage text={text} />}
+        {!asStory && (
+          <div className="stack" style={{ gap: 6 }}>
+            <button className="chip" style={{ alignSelf: 'flex-start' }} onClick={() => setIdeas(suggestCaptions({ category, district: (DISTRICTS as readonly string[]).includes(district) ? (district as District) : 'Lilongwe', about: initial?.about, lang: getLang() }))}>
+              <Icon name="spark" size={14} color="var(--amber)" />{t('Help me write')}
+            </button>
+            {ideas.map((s) => <button key={s} className="option small" onClick={() => (setText(s), setIdeas([]))}>{s}</button>)}
+            {ideas.length > 0 && <span className="muted small">{t('Tap one to use it, then make it your own. Posts earn bonus points once real people like or comment.')}</span>}
+          </div>
+        )}
         {photos.length > 0 && (
           <div className="hscroll">
             {photos.map((p, i) => (

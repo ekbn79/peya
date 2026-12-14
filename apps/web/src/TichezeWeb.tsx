@@ -10,24 +10,29 @@ import {
   paymentRequest,
   PLACE_GROUPS,
   rankPlaces,
+  suggestCaptions,
   tichezeBuzz,
   type DetectedEvent,
   type District,
   type Offer,
   type PlaceGroup,
+  type PostCategory,
   type PostView,
+  type WalletView,
   type QueryIntent,
   type RankedPlace,
   type Reason,
 } from '@peya/core';
 import { client } from './api';
 import { forgetInterests, interests, loadPlaces, noteInterest, type PlacesResult } from './discoverApi';
-import { t } from './i18n';
+import { getLang, t } from './i18n';
 import { LangSwitch } from './i18n/LangSwitch';
 import { MapView, type MapMarker } from './map';
 import { Photo } from './scenes';
 import { publicSocial } from './socialApi';
 import { Icon, QrImage } from './ui';
+import { SignIn } from './Mobile';
+import { Social, type Draft } from './Social';
 
 /**
  * Ticheze Malawi on the web: no wallet or sign-in needed to look around.
@@ -35,7 +40,7 @@ import { Icon, QrImage } from './ui';
  * near the reader. Anything with a price is paid with MobiPeya.
  */
 
-type Tab = 'discover' | 'events' | 'visit' | 'health' | 'education' | 'feed' | 'search';
+type Tab = 'ticheze' | 'discover' | 'events' | 'visit' | 'health' | 'education' | 'search';
 type Here = { lat: number; lng: number; district: District; how: 'district' | 'gps' };
 type PayItem = { title: string; amount: number; to: { id: string; name: string; city: string; mcc: string } };
 
@@ -44,13 +49,16 @@ const HERE_KEY = 'tcz.here';
 const MALAWI = { minLat: -17.2, maxLat: -9.3, minLng: 32.6, maxLng: 36 };
 
 const TABS: Array<{ id: Exclude<Tab, 'search'>; label: () => string }> = [
-  { id: 'discover', label: () => t('For you') },
+  { id: 'ticheze', label: () => t('Ticheze') },
+  { id: 'discover', label: () => t('Explore for you') },
   { id: 'events', label: () => t('Events') },
   { id: 'visit', label: () => t('Places to visit') },
   { id: 'health', label: () => t('Hospitals and clinics') },
   { id: 'education', label: () => t('Schools') },
-  { id: 'feed', label: () => t('Ticheze feed') },
 ];
+
+/** What a post about a place is filed under. */
+const GROUP_TOPIC: Record<PlaceGroup, PostCategory> = { visit: 'tourism', health: 'health', education: 'education', shopping: 'business' };
 
 const GLYPH: Record<PlaceGroup, string> = { health: '+', education: 'S', visit: '★', shopping: 'M' };
 const COLOR: Record<PlaceGroup, string> = { health: '#ff7a7a', education: '#7aa2f7', visit: '#f5b544', shopping: '#c792ea' };
@@ -71,7 +79,24 @@ export function payHref(payload: string): string {
 }
 
 export function TichezeWeb() {
-  const [tab, setTab] = useState<Tab>('discover');
+  const [tab, setTabState] = useState<Tab>('ticheze');
+  const [wallet, setWallet] = useState<WalletView>();
+  const [draft, setDraft] = useState<Draft>();
+  const setTab = (x: Tab) => {
+    setTabState(x);
+    scrollTo(0, 0);
+  };
+  const refreshWallet = () => client.wallet().then(setWallet, () => setWallet(undefined));
+  const signOut = () => {
+    client.signOut();
+    setWallet(undefined);
+  };
+  /** "Share on Ticheze": start a post about a place or event, with a suggested caption. */
+  const share = (about: string, category: PostCategory, district: District) => {
+    const text = suggestCaptions({ category, district, about, lang: getLang() })[0] ?? '';
+    setDraft({ text, category, district, about, id: Date.now() });
+    setTab('ticheze');
+  };
   const [here, setHereState] = useState<Here>(savedHere);
   const [query, setQuery] = useState('');
   const [intent, setIntent] = useState<QueryIntent>();
@@ -94,6 +119,7 @@ export function TichezeWeb() {
 
   useEffect(() => {
     document.title = 'Ticheze Malawi';
+    refreshWallet();
     publicSocial.events().then(setEvents, () => setEvents([]));
     publicSocial.feed().then(setFeed, () => setFeed([]));
   }, []);
@@ -176,7 +202,7 @@ export function TichezeWeb() {
   return (
     <div className="site">
       <header className="site-head">
-        <a href="#/malawi" className="row site-brand" onClick={() => setTab('discover')}>
+        <a href="#/malawi" className="row site-brand" onClick={() => setTab('ticheze')}>
           <span className="tcz-logo" aria-hidden="true">t</span>
           <span className="stack" style={{ gap: 0 }}>
             <strong>Ticheze Malawi</strong>
@@ -185,6 +211,12 @@ export function TichezeWeb() {
         </a>
         <div className="row site-tools">
           <LangSwitch compact />
+          {wallet && (
+            <span className="row small site-me">
+              <a href={`${import.meta.env.BASE_URL}#/`} className="chip" title={t('Your MobiPeya wallet')}>{wallet.user.name} · {formatMoney(wallet.balances.find((b) => b.asset === 'MWK')?.balance ?? 0, 'MWK')}</a>
+              <button className="link" onClick={signOut}>{t('Sign out')}</button>
+            </span>
+          )}
           <a className="btn site-cta" href={`${import.meta.env.BASE_URL}#/`}>{t('Open MobiPeya')}</a>
         </div>
       </header>
@@ -218,7 +250,40 @@ export function TichezeWeb() {
         {locNote && <div className="muted small" role="status">{locNote}</div>}
       </section>
 
-      <main className="site-main">
+      {tab === 'ticheze' && (
+        <main className="site-social">
+          <div className="site-col">
+            {wallet ? (
+              <Social wallet={wallet} onPaid={refreshWallet} draft={draft} />
+            ) : (
+              <>
+                {draft && <div className="notice">{t('Sign in or create an account to post this. Your draft will be waiting.')}</div>}
+                <SignIn embedded onDone={setWallet} />
+                <FeedList posts={feed} district={here.district} />
+              </>
+            )}
+          </div>
+          <aside className="site-side stack" aria-label={t('Explore Malawi')}>
+            <div className="between"><h2>{t('Explore Malawi')}</h2><button className="link" onClick={() => setTab('discover')}>{t('See all')} ›</button></div>
+            <span className="muted small">{here.how === 'gps' ? t('Near you, in {district}', { district: t(here.district) }) : t('Near {town}, {district}', { town: DISTRICT_CENTRES[here.district].town, district: t(here.district) })}</span>
+            {[...nearEvents, ...otherEvents].slice(0, 3).map((e) => (
+              <EventCard key={e.postId} e={e} near={e.district === here.district} onPay={setPay} onShare={() => share(e.title.slice(0, 60), e.category, e.district)} />
+            ))}
+            {!places && <span className="muted">{t('Looking around you…')}</span>}
+            {places && [...byGroup('visit').slice(0, 2), ...byGroup('health').slice(0, 1), ...byGroup('education').slice(0, 1)].map((p) => (
+              <PlaceCard key={p.id} p={p} focused={false} onOpen={() => open(p)} onPay={setPay} onShare={() => share(p.name, GROUP_TOPIC[groupOf(p.category)], p.district ?? here.district)} from={here} />
+            ))}
+            <div className="seg">
+              <button className="chip" onClick={() => setTab('events')}>{t('Events')}</button>
+              <button className="chip" onClick={() => setTab('visit')}>{t('Places to visit')}</button>
+              <button className="chip" onClick={() => setTab('health')}>{t('Hospitals and clinics')}</button>
+              <button className="chip" onClick={() => setTab('education')}>{t('Schools')}</button>
+            </div>
+          </aside>
+        </main>
+      )}
+
+      {tab !== 'ticheze' && <main className="site-main">
         <div className="site-list">
           {tab === 'search' && intent && <Understood intent={intent} />}
 
@@ -229,12 +294,12 @@ export function TichezeWeb() {
               {!events && <span className="muted">{t('Reading Ticheze posts…')}</span>}
               {events && !events.length && <span className="muted">{t('No upcoming events found yet.')}</span>}
               {(tab === 'discover' ? [...nearEvents, ...otherEvents].slice(0, 3) : tab === 'search' && intent?.district ? (events ?? []).filter((e) => e.district === intent.district) : events ?? []).map((e) => (
-                <EventCard key={e.postId} e={e} near={e.district === here.district} onPay={setPay} post={feed?.find((p) => p.id === e.postId)} />
+                <EventCard key={e.postId} e={e} near={e.district === here.district} onPay={setPay} onShare={() => share(e.title.slice(0, 60), e.category, e.district)} post={feed?.find((p) => p.id === e.postId)} />
               ))}
             </section>
           )}
 
-          {tab !== 'events' && tab !== 'feed' && (tab !== 'search' || shown.length > 0 || !intent?.events) && (
+          {tab !== 'events' && (tab !== 'search' || shown.length > 0 || !intent?.events) && (
             <section className="stack">
               <div className="between">
                 <h2>{tab === 'discover' ? t('Picked for you') : tab === 'search' ? t('Places') : TABS.find((x) => x.id === tab)?.label()}</h2>
@@ -242,20 +307,19 @@ export function TichezeWeb() {
               </div>
               {!places && <span className="muted">{t('Looking around you…')}</span>}
               {places && !shown.length && <span className="muted">{tab === 'search' ? t('Nothing matched. Try other words, or another district.') : t('Nothing found within 60 km. Try another district.')}</span>}
-              {shown.map((p) => <PlaceCard key={p.id} p={p} focused={p.id === focus} onOpen={() => open(p)} onPay={setPay} from={here} />)}
+              {shown.map((p) => <PlaceCard key={p.id} p={p} focused={p.id === focus} onOpen={() => open(p)} onPay={setPay} onShare={() => share(p.name, GROUP_TOPIC[groupOf(p.category)], p.district ?? here.district)} from={here} />)}
               {tab === 'discover' && Object.keys(likes).length > 0 && (
                 <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => (forgetInterests(), setLikes({}))}>{t('Forget what I like (kept on this device only)')}</button>
               )}
             </section>
           )}
 
-          {tab === 'feed' && <FeedList posts={feed} district={here.district} />}
         </div>
 
         <aside className="site-map">
           <MapView center={here} zoom={12} markers={markers} fitKey={`${tab}:${here.lat}:${here.lng}:${shown.length}:${intent?.understood.join()}`} height="100%" label={t('Map of the places in the list')} />
         </aside>
-      </main>
+      </main>}
 
       <footer className="site-foot muted small">
         <p>{t('Places come from OpenStreetMap contributors. Well-known places from our own list have rough positions. Businesses marked "(sample)", their prices and all posts are sample data.')}</p>
@@ -302,7 +366,7 @@ function directions(from: { lat: number; lng: number }, to: { lat: number; lng: 
   return `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${from.lat.toFixed(5)}%2C${from.lng.toFixed(5)}%3B${to.lat.toFixed(5)}%2C${to.lng.toFixed(5)}`;
 }
 
-function PlaceCard({ p, focused, onOpen, onPay, from }: { p: RankedPlace; focused: boolean; onOpen: () => void; onPay: (i: PayItem) => void; from: { lat: number; lng: number } }) {
+function PlaceCard({ p, focused, onOpen, onPay, onShare, from }: { p: RankedPlace; focused: boolean; onOpen: () => void; onPay: (i: PayItem) => void; onShare: () => void; from: { lat: number; lng: number } }) {
   const g = groupOf(p.category);
   return (
     <article className={`card site-card ${focused ? 'focus' : ''}`} onClick={onOpen}>
@@ -325,6 +389,7 @@ function PlaceCard({ p, focused, onOpen, onPay, from }: { p: RankedPlace; focuse
           {p.offers?.map((o) => <OfferRow key={o.id} o={o} onPay={onPay} />)}
           <div className="row small" style={{ flexWrap: 'wrap', gap: 14 }}>
             <a href={directions(from, p)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{t('Directions')} ›</a>
+            <button className="link" style={{ padding: 0 }} onClick={(e) => (e.stopPropagation(), onShare())}>{t('Share on Ticheze')}</button>
             {p.phone && <a href={`tel:${p.phone.replace(/[^+\d]/g, '')}`} onClick={(e) => e.stopPropagation()}>{p.phone}</a>}
             {p.website && /^https?:\/\//.test(p.website) && <a href={p.website} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{t('Website')} ›</a>}
             {p.hours && <span className="muted">{p.hours}</span>}
@@ -352,7 +417,7 @@ function when(e: DetectedEvent) {
   return { day: t(day), date: d.getDate(), month: t(d.toLocaleDateString('en-GB', { month: 'short' })) };
 }
 
-function EventCard({ e, near, onPay, post }: { e: DetectedEvent; near: boolean; onPay: (i: PayItem) => void; post?: PostView }) {
+function EventCard({ e, near, onPay, onShare, post }: { e: DetectedEvent; near: boolean; onPay: (i: PayItem) => void; onShare: () => void; post?: PostView }) {
   const [show, setShow] = useState(false);
   const w = when(e);
   return (
@@ -374,12 +439,11 @@ function EventCard({ e, near, onPay, post }: { e: DetectedEvent; near: boolean; 
           ) : e.price ? (
             <span className="small muted">{t('Price {amount}. This organiser does not take MobiPeya yet: pay at the gate.', { amount: formatMoney(e.price, 'MWK') })}</span>
           ) : null}
-          {post && (
-            <>
-              <button className="link" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => setShow(!show)}>{show ? t('Hide the post') : t('See the post')}</button>
-              {show && <PostBody p={post} />}
-            </>
-          )}
+          <div className="row small" style={{ gap: 14 }}>
+            {post && <button className="link" style={{ padding: 0 }} onClick={() => setShow(!show)}>{show ? t('Hide the post') : t('See the post')}</button>}
+            <button className="link" style={{ padding: 0 }} onClick={onShare}>{t('Share on Ticheze')}</button>
+          </div>
+          {post && show && <PostBody p={post} />}
         </div>
       </div>
     </article>
@@ -407,7 +471,7 @@ function FeedList({ posts, district }: { posts?: PostView[]; district: District 
           <button className={`chip ${mine ? 'on' : ''}`} onClick={() => setMine(true)}>{t(district)}</button>
         </div>
       </div>
-      <p className="muted small" style={{ margin: 0 }}>{t('Reading is open to everyone. To post, like or earn bonus points, join Ticheze in the MobiPeya app with a Malawian number.')}</p>
+      <p className="muted small" style={{ margin: 0 }}>{t('Reading is open to everyone. To post, like, comment and earn bonus points, sign in above with a Malawian number.')}</p>
       {!posts && <span className="muted">{t('Loading…')}</span>}
       {list.map((p) => (
         <article key={p.id} className="card stack site-card" style={{ gap: 8 }}>
@@ -422,7 +486,6 @@ function FeedList({ posts, district }: { posts?: PostView[]; district: District 
           <span className="muted small">♥ {p.likeCount} · 💬 {p.commentCount}</span>
         </article>
       ))}
-      <a className="btn ghost" href={`${import.meta.env.BASE_URL}#/ticheze`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{t('Join Ticheze in MobiPeya')}</a>
     </section>
   );
 }

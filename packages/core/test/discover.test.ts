@@ -159,3 +159,18 @@ describe('paying with MobiPeya', () => {
     expect(txn.amount).toBe(4_500_000);
   });
 });
+
+describe('help writing a post', () => {
+  it('suggests captions in English and Chichewa about a place', async () => {
+    const { suggestCaptions } = await import('../src');
+    const en = suggestCaptions({ category: 'tourism', district: 'Zomba', about: 'Zomba Plateau', lang: 'en' });
+    expect(en.length).toBeGreaterThan(0);
+    expect(en[0]).toContain('Zomba Plateau');
+    const ny = suggestCaptions({ category: 'tourism', district: 'Zomba', about: 'Malawi Trails Tours (sample)', lang: 'ny' });
+    expect(ny[0]).toContain('Malawi Trails Tours');
+    expect(ny[0]).not.toContain('sample');
+    const plain = suggestCaptions({ category: 'everyday', district: 'Nkhata Bay', lang: 'en' });
+    expect(plain.every((s) => !s.includes('{'))).toBe(true);
+    expect(plain[0]).toContain('#nkhatabay');
+  });
+});
