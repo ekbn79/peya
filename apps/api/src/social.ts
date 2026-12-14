@@ -10,7 +10,7 @@ interface Deps {
   idem: (req: Request) => string | undefined;
 }
 
-const TABS = ['for_you', 'following', 'district'] as const;
+const TABS = ['for_you', 'following', 'district', 'now'] as const;
 
 /** Ticheze Malawi: feed, stories, business pages, bonus and Malawi pulse. Every route needs a user session, except /api/social/public/* for the website. */
 export function registerSocialRoutes(app: Express, { social, principal, route, idem }: Deps) {
@@ -63,6 +63,7 @@ export function registerSocialRoutes(app: Express, { social, principal, route, i
       category: str(b.category, 'category', 20),
       asPageId: opt(b.asPageId, 'asPageId', 40),
       price,
+      place: opt(b.place, 'place', 60),
     }, idem(req));
   }));
   app.post('/api/social/posts/:id/like', route((req) => social.like(principal(req), id(req))));

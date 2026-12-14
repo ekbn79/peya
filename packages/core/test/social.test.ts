@@ -166,3 +166,25 @@ describe('Malawi pulse', () => {
     expect(JSON.stringify(p)).not.toMatch(/\.mw|prf_/);
   });
 });
+
+describe('quick updates', () => {
+  it('posts a text-only update with a place and shows it under Happening now', async () => {
+    const { social } = await setup();
+    const post = social.createPost('usr_thandiwe', { text: 'Long queue at the Area 25 filling station, fuel just arrived.', district: 'Lilongwe', category: 'happening', place: '  Area 25   filling station ' });
+    expect(post.place).toBe('Area 25 filling station');
+    expect(post.category).toBe('happening');
+    const now = social.feed('usr_thandiwe', { tab: 'now' });
+    expect(now[0]!.id).toBe(post.id);
+    const day = Date.parse('2026-12-12T08:00:00Z') - 24 * 3600_000;
+    expect(now.every((p) => Date.parse(p.createdAt) >= day)).toBe(true);
+    expect(social.feed('usr_thandiwe', { tab: 'now', district: 'Blantyre' }).every((p) => p.district === 'Blantyre')).toBe(true);
+    expect(social.feed('usr_thandiwe', { tab: 'now' }).length).toBeLessThan(social.feed('usr_thandiwe', {}).length);
+  });
+
+  it('takes opinions as their own topic', async () => {
+    const { social } = await setup();
+    const p = social.createPost('usr_thandiwe', { text: 'I think Lilongwe needs more bus shelters before the rains.', district: 'Lilongwe', category: 'opinion' });
+    expect(p.category).toBe('opinion');
+    expect(social.feed('usr_thandiwe', { category: 'opinion' }).map((x) => x.id)).toContain(p.id);
+  });
+});

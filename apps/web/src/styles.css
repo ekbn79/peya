@@ -203,3 +203,8 @@ select.input { appearance: auto; }
 .site-side .site-pay { width: 100%; }
 .site-me .chip { white-space: nowrap; }
 @media (max-width: 600px) { .site-me .chip { display: none; } }
+/* "What's happening?" quick update box on the Ticheze feed */
+.quick { border-color: #2a3846; }
+.quick-text { height: auto; min-height: 56px; padding: 10px 12px; font-size: 15px; resize: vertical; }
+.quick-place { height: 40px; font-size: 14px; flex: 1; min-width: 140px; }
+.quick-post { height: 40px; width: auto; padding: 0 18px; font-size: 14px; }
