@@ -35,14 +35,16 @@ for (const f of readdirSync(dictDir).filter((f) => f.endsWith('.json'))) {
 const missing = {};
 const badVars = [];
 let total = 0;
-for (const file of walk(src)) {
+// MobiPeya Community Space (apps/community) uses the same dictionary.
+const community = join(root, 'apps/community/src');
+for (const file of [...walk(src), ...walk(community)]) {
   const text = readFileSync(file, 'utf8');
   const keys = [...text.matchAll(CALL)].map((m) => m[1] ?? m[2]);
   for (const m of text.matchAll(TERNARY)) keys.push(m[1], m[2]);
   for (const raw of keys) {
     const key = unescape(raw);
     total++;
-    if (!(key in dict)) (missing[relative(src, file)] ??= new Set()).add(key);
+    if (!(key in dict)) (missing[relative(join(root, 'apps'), file)] ??= new Set()).add(key);
     else {
       const want = [...key.matchAll(/\{(\w+)\}/g)].map((x) => x[1]).sort().join(',');
       const got = [...dict[key].matchAll(/\{(\w+)\}/g)].map((x) => x[1]).sort().join(',');

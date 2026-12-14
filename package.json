@@ -6,15 +6,16 @@
   "workspaces": [
     "packages/core",
     "apps/api",
-    "apps/web"
+    "apps/web",
+    "apps/community"
   ],
   "scripts": {
     "dev:api": "npm run dev -w @peya/api",
     "dev:web": "npm run dev -w @peya/web",
-    "build": "npm run build -w @peya/api && npm run build -w @peya/web",
+    "build": "npm run build -w @peya/api && npm run build -w @peya/web && npm run build -w @peya/community",
     "test": "npm test -w @peya/core && npm test -w @peya/api && npm run i18n:check",
     "i18n:check": "node scripts/check-i18n.mjs",
-    "typecheck": "tsc -p packages/core && tsc -p apps/api && tsc -p apps/web"
+    "typecheck": "tsc -p packages/core && tsc -p apps/api && tsc -p apps/web && tsc -p apps/community"
   },
   "engines": {
     "node": ">=20"

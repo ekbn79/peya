@@ -12,6 +12,7 @@ A mobile money gateway: pay and get paid by QR code, see every charge before you
 | `apps/api` | Express REST API over the core: sessions, wallet, QR payments, sends, quotes, rates, places, crypto, merchant dashboard. Dockerfile included. |
 | `apps/web` | React app. `/#/` is the mobile wallet, `/#/dashboard` is the merchant dashboard, `/#/fleet` is fleet tracking and `/#/track/<id>` is a public delivery tracking page. Talks to the API, or runs the core in the browser in demo mode. |
 | `apps/web/android` | Capacitor Android project that packages the web app as an APK, with camera and location permissions. |
+| `apps/community` | **MobiPeya Community Space**, a separate app (own name, icon, web address and APK, Android id `mw.mobipeya.community`) built from the same community screens. It signs in with the MobiPeya account, pays through the MobiPeya wallet and opens MobiPeya for Car and road, Ticheze and fleet tracking. |
 
 ## Run it
 
@@ -130,11 +131,15 @@ All amounts are whole numbers of minor units (tambala for MWK; 6 decimals for US
 
 **Web app (GitHub Pages).** `.github/workflows/pages.yml` builds and publishes `apps/web` on every push to `main`. Turn it on once under **Settings > Pages > Source: GitHub Actions**. With no `VITE_API_URL` repository variable the site runs in demo mode; set that variable to your API's address to make it live.
 
-**Android app (APK).** `.github/workflows/android.yml` wraps the web app with [Capacitor](https://capacitorjs.com) and builds an APK on every change to `main`, published as a GitHub Release. The newest one is always at:
+**Android apps (APK).** `.github/workflows/android.yml` wraps each web app with [Capacitor](https://capacitorjs.com) and builds two APKs on every change to `main`, published as a GitHub Release. The newest ones are always at:
 
 `https://github.com/ekbn79/peya/releases/latest/download/MobiPeya.apk`
 
-To install: open that link on the Android phone, open the downloaded file, and allow installs from your browser when Android asks ("Install unknown apps"). The APK is debug-signed for sideloading; the Play Store needs a release signing key. It carries its own copy of the app, so it opens offline in demo mode unless the `VITE_API_URL` repository variable was set at build time. To build locally (Node 24, JDK 21, Android SDK): `npm run build:android -w @peya/web`, then `./gradlew assembleDebug` in `apps/web/android`.
+`https://github.com/ekbn79/peya/releases/latest/download/MobiPeya-Community.apk` (MobiPeya Community Space)
+
+The Community Space website is at `https://ekbn79.github.io/peya/community/`. The two apps open each other with the `mobipeya://` and `mobipeyacommunity://` links (if the other app isn't installed, a download link is shown). `VITE_SITE_URL` and `VITE_REPO` set where the apps point to for websites and downloads. In demo mode each app keeps its own sample data on the phone; with a live API (`VITE_API_URL`) both share one account and wallet.
+
+To install: open that link on the Android phone, open the downloaded file, and allow installs from your browser when Android asks ("Install unknown apps"). The APK is debug-signed for sideloading; the Play Store needs a release signing key. It carries its own copy of the app, so it opens offline in demo mode unless the `VITE_API_URL` repository variable was set at build time. To build locally (Node 24, JDK 21, Android SDK): `npm run build:android -w @peya/web`, then `./gradlew assembleDebug` in `apps/web/android` (or `npm run build:android -w @peya/community` and `apps/community/android` for Community Space).
 
 **API (any Docker host).** Build from the repository root:
 

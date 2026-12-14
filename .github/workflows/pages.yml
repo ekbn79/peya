@@ -1,6 +1,6 @@
 name: Deploy web app to GitHub Pages
 
-# Builds the mobile app and merchant dashboard as a static site.
+# Builds the mobile app and merchant dashboard as a static site, and MobiPeya Community Space at /community/.
 # With no VITE_API_URL repository variable it runs in demo mode (all logic in the browser).
 # Set Settings > Secrets and variables > Actions > Variables > VITE_API_URL to point it at a live API.
 # Optional: VITE_GOOGLE_MAPS_KEY switches the maps from OpenStreetMap to Google Maps.
@@ -34,6 +34,13 @@ jobs:
           VITE_BASE: /${{ github.event.repository.name }}/
           VITE_API_URL: ${{ vars.VITE_API_URL }}
           VITE_GOOGLE_MAPS_KEY: ${{ vars.VITE_GOOGLE_MAPS_KEY }}
+      # MobiPeya Community Space, its own app, at <site>/community/.
+      - run: npm run build -w @peya/community && cp -r apps/community/dist apps/web/dist/community
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/community/
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_GOOGLE_MAPS_KEY: ${{ vars.VITE_GOOGLE_MAPS_KEY }}
+          VITE_REPO: ${{ github.repository }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
