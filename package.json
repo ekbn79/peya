@@ -3,7 +3,11 @@
   "private": true,
   "version": "0.1.0",
   "description": "MobiPeya mobile money gateway: QR payments, upfront fees, forex and nearby shops",
-  "workspaces": ["packages/core", "apps/api", "apps/web"],
+  "workspaces": [
+    "packages/core",
+    "apps/api",
+    "apps/web"
+  ],
   "scripts": {
     "dev:api": "npm run dev -w @peya/api",
     "dev:web": "npm run dev -w @peya/web",
@@ -12,5 +16,10 @@
     "i18n:check": "node scripts/check-i18n.mjs",
     "typecheck": "tsc -p packages/core && tsc -p apps/api && tsc -p apps/web"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "udhr": "^6.0.0"
+  }
 }

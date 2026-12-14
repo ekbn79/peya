@@ -18,6 +18,7 @@ import { Photo, SCENE_NAMES } from './scenes';
 import { social, type FeedTab } from './socialApi';
 import { Icon, useLoad } from './ui';
 import { t } from './i18n';
+import { langLabel, LanguageHint, LanguagePulseCard, LiveLanguage } from './Languages';
 
 /**
  * Every word people see in Ticheze Malawi, in one place, so a Chichewa (or
@@ -140,6 +141,7 @@ export function Social({ wallet, onBack, onPaid }: { wallet: WalletView; onBack:
           <button key={t} role="tab" aria-selected={tab === t} className={`chip ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{T.tabs[t]}</button>
         ))}
       </div>
+      <LanguageHint writesIn={m.writesIn} />
       {tab === 'feed' && <Feed me={m} tick={tick} onChange={refresh} open={setOverlay} />}
       {tab === 'pulse' && <PulseView />}
       {tab === 'bonus' && <Bonus me={m} onClaimed={() => { refresh(); onPaid(); }} />}
@@ -302,7 +304,7 @@ function PostCard({ post, onChange, onTag, onProfile }: { post: PostView; onChan
           <span className="avatar" style={avatarStyle(post.author.hue)}>{initials(post.author.name)}</span>
           <span className="stack" style={{ gap: 0, textAlign: 'left' }}>
             <strong className="row" style={{ gap: 4 }}>{post.author.name}<Badge a={post.author} /></strong>
-            <span className="muted small">@{post.author.handle} · {post.district} · {T.ago(minutesSince(post.createdAt))}</span>
+            <span className="muted small">@{post.author.handle} · {post.district}{post.lang !== 'und' ? ` · ${langLabel(post.lang, post.mixedWith)}` : ''} · {T.ago(minutesSince(post.createdAt))}</span>
           </span>
         </button>
         <span className="pill">{t(CATEGORY_LABEL[post.category])}</span>
@@ -467,6 +469,7 @@ function Composer({ me, story, onClose, onDone }: { me: SocialMe; story?: boolea
           </label>
         )}
         <textarea className="input" style={{ height: asStory ? 60 : 110, padding: 12, resize: 'none' }} placeholder={asStory ? T.caption : T.text} maxLength={asStory ? 140 : 2000} value={text} onChange={(e) => setText(e.target.value)} />
+        {!asStory && <LiveLanguage text={text} />}
         {photos.length > 0 && (
           <div className="hscroll">
             {photos.map((p, i) => (
@@ -745,6 +748,7 @@ function PulseView() {
           ))}
         </div>
       )}
+      <LanguagePulseCard data={d.languages} />
       <p className="muted small" style={{ margin: 0 }}>{t(d.note)}</p>
     </>
   );

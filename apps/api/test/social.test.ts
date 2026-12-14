@@ -76,5 +76,14 @@ describe('Ticheze Malawi API', () => {
     const res = await request(app).get('/api/social/pulse').set('Authorization', auth);
     expect(res.status).toBe(200);
     expect(res.body.prices.length).toBeGreaterThan(0);
+    expect(res.body.languages.regions.map((r: { region: string }) => r.region)).toContain('Northern');
+  });
+
+  it('detects the language of a piece of text', async () => {
+    const auth = await signIn();
+    const res = await request(app).post('/api/social/language').set('Authorization', auth).send({ text: 'Muli makora? Ise tili makora chomene ku Mzuzu' });
+    expect(res.status).toBe(200);
+    expect(res.body.lang).toBe('tum');
+    expect((await request(app).post('/api/social/language').send({ text: 'hi' })).status).toBe(401);
   });
 });
