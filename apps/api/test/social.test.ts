@@ -20,6 +20,16 @@ describe('Ticheze Malawi API', () => {
     expect((await request(app).get('/api/social/pulse')).status).toBe(401);
   });
 
+  it('shows the public feed and events to the website without a session', async () => {
+    const feed = await request(app).get('/api/social/public/feed?limit=5');
+    expect(feed.status).toBe(200);
+    expect(feed.body).toHaveLength(5);
+    expect(feed.body.every((p: { mine: boolean }) => !p.mine)).toBe(true);
+    const events = await request(app).get('/api/social/public/events');
+    expect(events.status).toBe(200);
+    expect(events.body.some((e: { payTo?: { id: string } }) => e.payTo?.id === 'mch_lilongwelive')).toBe(true);
+  });
+
   it('joins with a .mw handle and shows the feed and stories', async () => {
     const auth = await signIn('0997654321');
     const me = await request(app).get('/api/social/me').set('Authorization', auth);

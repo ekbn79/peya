@@ -1,3 +1,4 @@
+import { DISCOVER_MERCHANTS } from './discover';
 import { SampleRateProvider } from './forex';
 import type { OnlineShop, Place } from './places';
 import { PeyaService, type ServiceOptions } from './service';
@@ -43,6 +44,8 @@ export async function sampleOptions(now: () => Date = () => new Date()): Promise
     merchants: [
       { id: 'mch_freshmart', name: 'Capital Fresh Mart', city: 'Lilongwe', mcc: '5411', settlementAccount: 'Bank account ending 0931' },
       { id: 'mch_techhub', name: 'TechHub MW', city: 'Blantyre', mcc: '5732', settlementAccount: 'Bank account ending 5520' },
+      // Lodge, clinic, school, tours and events that take payment from the Ticheze Malawi website.
+      ...DISCOVER_MERCHANTS,
     ],
     agents: [
       { id: 'agt_1187', name: 'Agent 1187, Area 3', city: 'Lilongwe' },

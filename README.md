@@ -160,3 +160,15 @@ This prototype keeps state in memory and resets on restart. Before real money:
 - **Insurance and road traffic.** Selling or arranging insurance in Malawi needs registration as an insurance agent or broker with the Registrar of Insurance (the Reserve Bank of Malawi) under the Insurance Act, and a written agency agreement with each insurer; premiums collected for an insurer are usually held in trust. Road tax, COF, licence and fine payments need an integration agreement with the Directorate of Road Traffic and Safety Services and its MalTIS system, so that a payment updates the official record and a MobiPeya receipt is accepted at roadblocks. Set `VERIFY_SECRET` and keep claim photos in object storage, not in memory.
 - **Ticheze Malawi.** Send business codes by email (and set `SHOW_EMAIL_CODES=false`); store photos in object storage behind a CDN, scanned for harmful content; a moderation queue for held posts with appeals; terms of use, community rules and age limits; registration with the Malawi Communications Regulatory Authority where it applies and compliance with the Data Protection Act 2024 (consent for the anonymised pulse, data access and deletion requests); treat bonus payouts as promotional payments with their own budget and tax treatment; and tune the caps and fraud rules on real data (SIM-swap and device checks for new accounts).
 - **Controls.** AML monitoring, sanctions screening, limits per KYC tier, reconciliation against the trust account, audit logging.
+
+## Ticheze Malawi website
+
+A browser version of Ticheze Malawi that anyone can open without the wallet:
+`https://ekbn79.github.io/peya/ticheze/` (or `#/malawi` on the app). It shows:
+
+- **Events** found automatically in Ticheze posts (English and Chichewa): what, when, where and the price, with how sure the detector is.
+- **Places to visit, hospitals and clinics, schools** near the reader, live from OpenStreetMap (Overpass API, no key). If that can't be reached, a built-in list of well-known places with rough positions is used.
+- **Smart search** in English or Chichewa ("hospital open now", "chipatala ku Zomba", "zochitika sabata ino") and a ranking that explains itself (distance, match, open now, talked about on Ticheze, what you tend to open).
+- **Pay with MobiPeya**: anything with a price opens a payment request, as a link into the MobiPeya pay screen (`#/pay/<QR text>`) and as a QR code to scan with the app. Merchant and amount are fixed by the code.
+
+All of the "AI" runs in the browser (`packages/core/src/discover.ts`): no outside AI service. The public feed and events are also on the API at `GET /api/social/public/feed` and `GET /api/social/public/events` (no sign-in).

@@ -42,17 +42,23 @@ type Screen =
 
 type Go = (s: Screen) => void;
 
-export function Mobile({ start = 'home' }: { start?: 'home' | 'social' } = {}) {
+export function Mobile({ start = 'home', payload }: { start?: 'home' | 'social' | 'pay'; payload?: string } = {}) {
   const [wallet, setWallet] = useState<WalletView>();
-  const [screen, setScreen] = useState<Screen>(start === 'social' ? { name: 'social' } : { name: 'home' });
+  const [screen, setScreen] = useState<Screen>(start === 'social' ? { name: 'social' } : start === 'pay' && payload ? { name: 'pay', payload } : { name: 'home' });
   const go: Go = (s) => {
     setScreen(s);
     scrollTo(0, 0);
   };
   const refresh = () => client.wallet().then(setWallet).catch(() => setWallet(undefined));
+  // Already signed in on this tab (for example, coming back from the Ticheze Malawi website)? Skip the sign-in screen.
+  useEffect(() => {
+    client.wallet().then(setWallet, () => undefined);
+  }, []);
 
-  if (!wallet) return <SignIn onDone={setWallet} />;
+  if (!wallet) return <SignIn onDone={setWallet} paying={screen.name === 'pay'} />;
   const done = (txn: Txn) => {
+    // A payment link has done its job: reloading must not open the same payment again.
+    if (location.hash.startsWith('#/pay/')) history.replaceState(null, '', '#/');
     refresh();
     go({ name: 'receipt', txn });
   };
@@ -80,7 +86,7 @@ export function Mobile({ start = 'home' }: { start?: 'home' | 'social' } = {}) {
   );
 }
 
-function SignIn({ onDone }: { onDone: (w: WalletView) => void }) {
+function SignIn({ onDone, paying }: { onDone: (w: WalletView) => void; paying?: boolean }) {
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('0991234567');
@@ -116,7 +122,7 @@ function SignIn({ onDone }: { onDone: (w: WalletView) => void }) {
         <div className="stack" style={{ alignItems: 'center', gap: 14 }}>
           <img src={`${import.meta.env.BASE_URL}icon.svg`} width={72} height={72} alt="" />
           <h1>MobiPeya</h1>
-          <p className="muted" style={{ margin: 0, textAlign: 'center' }}>{t("Pay by QR, see every fee first, track today's rates and hold crypto on a test network.")}</p>
+          <p className="muted" style={{ margin: 0, textAlign: 'center' }}>{paying ? t('Sign in to finish your payment. You will see the amount and every fee before you pay.') : t("Pay by QR, see every fee first, track today's rates and hold crypto on a test network.")}</p>
         </div>
         <div className="seg" role="tablist" style={{ justifyContent: 'center' }}>
           <button type="button" role="tab" aria-selected={!registering} className={`chip ${!registering ? 'on' : ''}`} onClick={() => switchTo('signin')}>{t('Sign in')}</button>
@@ -137,6 +143,7 @@ function SignIn({ onDone }: { onDone: (w: WalletView) => void }) {
         )}
         {!registering && client.mode === 'demo' && <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>{t('Demo users: 0991234567, 0881234567 or 0997654321, PIN 1234.')} {t('Or create your own account.')}</p>}
         <a href="#/dashboard" className="small" style={{ textAlign: 'center' }}>{t('Merchant dashboard')} ›</a>
+        <a href="#/malawi" className="small" style={{ textAlign: 'center' }}>{t('Ticheze Malawi website: events and places near you')} ›</a>
       </form>
     </div>
   );

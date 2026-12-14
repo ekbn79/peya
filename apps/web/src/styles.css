@@ -150,3 +150,39 @@ tr.sel td { background: #0f201d; }
 .story-photo .tap.left { left: 0; } .story-photo .tap.right { right: 0; }
 details summary { cursor: pointer; color: var(--soft); }
 select.input { appearance: auto; }
+
+/* ---------- Ticheze Malawi website (#/malawi) ---------- */
+.site { min-height: 100dvh; background: var(--bg); display: flex; flex-direction: column; }
+.site-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px clamp(14px, 4vw, 40px); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.site-brand { color: var(--ink); }
+.site-tools { gap: 12px; }
+.site-cta { height: 40px; width: auto; padding: 0 16px; font-size: 14px; display: inline-flex; align-items: center; }
+.site-nav { display: flex; gap: 8px; padding: 12px clamp(14px, 4vw, 40px) 0; overflow-x: auto; scrollbar-width: none; }
+.site-nav .chip { font-size: 14px; padding: 7px 14px; white-space: nowrap; }
+.site-hero { display: flex; flex-direction: column; gap: 10px; padding: 16px clamp(14px, 4vw, 40px); }
+.site-search { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 18px; background: linear-gradient(135deg, #1a1710 0%, var(--panel) 60%); border: 1px solid #3a3018; color: var(--amber); }
+.site-search .input { border: 0; background: none; height: 44px; padding: 0; }
+.site-search .input:focus { outline: none; }
+.site-ask { width: auto; height: 44px; padding: 0 20px; font-size: 15px; }
+.site-where { flex-wrap: wrap; gap: 8px; color: var(--soft); }
+.site-select { height: 36px; width: auto; font-size: 14px; padding: 0 10px; }
+.site-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 0 clamp(14px, 4vw, 40px) 20px; }
+.site-list { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.site-map { position: sticky; top: 12px; height: calc(100dvh - 24px); max-height: 720px; }
+.site-card { cursor: default; }
+.site-card.focus { border-color: var(--accent); }
+.site-glyph { width: 34px; height: 34px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #0b1016; font-weight: 800; flex: none; }
+.site-date { width: 54px; flex: none; border-radius: 14px; background: var(--amber-dim); border: 1px solid #3a3018; color: var(--amber); display: flex; flex-direction: column; align-items: center; padding: 6px 0; }
+.site-date strong { font-family: 'Space Grotesk', sans-serif; font-size: 22px; line-height: 1.1; }
+.site-pay { height: 36px; width: auto; padding: 0 14px; font-size: 13px; flex: none; }
+.site-photo { height: 180px; border-radius: 14px; overflow: hidden; }
+.site-foot { padding: 16px clamp(14px, 4vw, 40px) 28px; border-top: 1px solid var(--line); }
+.site-foot p { margin: 4px 0; }
+.site-sheet { align-items: center; }
+.site-sheet .sheet-body { border-radius: 24px; max-width: 420px; }
+@media (max-width: 860px) {
+  .site-main { grid-template-columns: 1fr; }
+  .site-map { position: static; height: 260px; order: -1; }
+  .site-sheet { align-items: flex-end; }
+  .site-sheet .sheet-body { border-radius: 24px 24px 0 0; }
+}

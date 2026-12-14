@@ -8,7 +8,7 @@ import 'leaflet/dist/leaflet.css';
  * OpenStreetMap tiles (Leaflet, no key needed) otherwise.
  */
 
-export type MarkerKind = 'car' | 'kabaza' | 'bicycle' | 'van' | 'pickup' | 'dropoff' | 'home' | 'shop' | 'me' | 'vehicle';
+export type MarkerKind = 'car' | 'kabaza' | 'bicycle' | 'van' | 'pickup' | 'dropoff' | 'home' | 'shop' | 'me' | 'vehicle' | 'poi';
 
 export interface MapMarker {
   id: string;
@@ -19,6 +19,8 @@ export interface MapMarker {
   label?: string;
   color?: string;
   heading?: number;
+  /** One character inside a pin (poi markers). */
+  glyph?: string;
   title?: string;
   onClick?: () => void;
 }
@@ -59,7 +61,7 @@ export function MapView(props: MapProps) {
 }
 
 const KIND_COLOR: Record<MarkerKind, string> = {
-  car: '#2dd4a7', kabaza: '#f5b544', bicycle: '#7aa2f7', van: '#c792ea', pickup: '#2dd4a7', dropoff: '#ff7a7a', home: '#f5b544', shop: '#7aa2f7', me: '#e8eef4', vehicle: '#2dd4a7',
+  car: '#2dd4a7', kabaza: '#f5b544', bicycle: '#7aa2f7', van: '#c792ea', pickup: '#2dd4a7', dropoff: '#ff7a7a', home: '#f5b544', shop: '#7aa2f7', me: '#e8eef4', vehicle: '#2dd4a7', poi: '#f5b544',
 };
 const MOVING: MarkerKind[] = ['car', 'kabaza', 'bicycle', 'van', 'vehicle'];
 
@@ -69,7 +71,7 @@ function markerHtml(m: MapMarker): string {
     const arrow = `<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="#0b1016" stroke="${c}" stroke-width="2.5"/><path d="M15 6 L21 21 L15 17.5 L9 21 Z" fill="${c}" transform="rotate(${Math.round(m.heading ?? 0)} 15 15)"/></svg>`;
     return `<div class="mk">${arrow}${m.label ? `<span class="mk-label">${escapeHtml(m.label)}</span>` : ''}</div>`;
   }
-  const letter = { pickup: 'A', dropoff: 'B', home: 'H', shop: 'S', me: '•' }[m.kind as 'pickup'] ?? '';
+  const letter = escapeHtml(m.glyph ?? { pickup: 'A', dropoff: 'B', home: 'H', shop: 'S', me: '•' }[m.kind as 'pickup'] ?? '');
   return `<div class="mk"><div class="mk-pin" style="background:${c}"><span style="transform:rotate(45deg)">${letter}</span></div>${m.label ? `<span class="mk-label">${escapeHtml(m.label)}</span>` : ''}</div>`;
 }
 

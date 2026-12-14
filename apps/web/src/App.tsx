@@ -4,6 +4,7 @@ import { Dashboard } from './Dashboard';
 import { Fleet } from './Fleet';
 import { TrackPage } from './Mobility';
 import { Verify } from './Verify';
+import { TichezeWeb } from './TichezeWeb';
 import { useLang } from './i18n';
 
 /** Hash routing so the app works on static hosting such as GitHub Pages. */
@@ -19,6 +20,9 @@ export function App() {
   if (hash.startsWith('#/fleet')) return <Fleet />;
   if (hash.startsWith('#/track/')) return <TrackPage trackingId={decodeURIComponent(hash.slice('#/track/'.length))} />;
   if (hash.startsWith('#/verify')) return <Verify code={decodeURIComponent(hash.slice('#/verify/'.length))} />;
+  if (hash.startsWith('#/malawi')) return <TichezeWeb />;
   if (hash.startsWith('#/ticheze')) return <Mobile start="social" />;
+  // Payment links from the Ticheze Malawi website: #/pay/<MobiPeya QR text>
+  if (hash.startsWith('#/pay/')) return <Mobile key={hash} start="pay" payload={decodeURIComponent(hash.slice('#/pay/'.length))} />;
   return <Mobile />;
 }
